@@ -21,6 +21,8 @@ Damit kannst du:
 - Teilnahme je Klassenarbeit als anwesend, abwesend, entschuldigt oder „schreibt nach“ dokumentieren;
 - Bewertungsbögen, Klassenübersichten und Notenlisten als Druck-PDF, Word-Datei und – für Notenlisten – CSV ausgeben;
 - auf Bewertungsbögen ein freies Feld für Datum und Unterschrift der Eltern ausgeben;
+- QR-Klausurbögen mit gewünschter Seitenzahl und Lineatur oder Klebeetiketten ohne Namen als Druck-PDF erstellen;
+- auf eigenen Wunsch Originalklausur, EWH und ausgewählte Schülerarbeiten lokal als KI-ZIP zusammenstellen und Ergebnisvorschläge nach Einzelprüfung übernehmen;
 - abgeschlossene Arbeiten archivieren und für das nächste Schuljahr wiederverwenden;
 - verschlüsselte Sicherungen deines Arbeitsstands anlegen.
 
@@ -39,6 +41,8 @@ Die Suche in Vorlagen, Bausteinen und der globalen Suche berücksichtigt Titel u
 Unter **Einstellungen → Unterstützung → Ko-fi-Popups anzeigen** lassen sich die Popups nach Exporten und Drucken ausschalten. Der Ko-fi-Hinweis im Footer bleibt immer sichtbar. Die Auswahl bleibt lokal in diesem Browser gespeichert und gilt auch im Easy Mode. Nach einem erfolgreichen **Vollbackup** bleibt das Popup aktiv, auch beim Speichern im verwalteten oder lokalen Nextcloud-Ordner. Schuljahr- und Dokumentexporte beachten den Schalter.
 
 Die Bedienung und Grenzen der Korrekturhilfe beschreibt [Automatische Abschlussprüfung](docs/correction-automation-research.md).
+
+**QR-Korrektur** ersetzt Bogencheck als kompakter Wizard. Du wählst Korrektur ohne KI oder mit freiwilliger externer KI-Unterstützung. Der Ablauf führt durch Druck, Korrekturprofil, Originalklausur und eine Sammel-PDF aller Schülerarbeiten mit automatischer Seitenzuordnung per QR-Code/ID, ZIP-Übergabe und Ergebnisprüfung. Fertige A4-Klausurbögen haben eine wählbare Seitenzahl je Person, Lineatur und QR-Code auf jeder Seite; Klebeetiketten bleiben verfügbar. Nach dem ZIP-Export bleibt der Wizard im gespeicherten Wartestand und öffnet beim nächsten Start direkt den passenden Ergebnisimport. Paketkennung und EWH-Version müssen übereinstimmen. Vor-/Zurück-Pfeile und kurze, abschaltbare Schrittanimationen führen durch den Ablauf. Die Namenszuordnung bleibt lokal. KI erfolgt auf eigenes Risiko; EWH lädt nichts selbst hoch und schwärzt keine Dateien. Jeder Punktvorschlag muss geprüft werden. [Kurzanleitung](docs/qr-correction-quickstart.md) · [Ablauf und Datenschutz](docs/qr-correction.md) · [Recherche zum Korrekturprofil](docs/correction-profile-research.md)
 
 ## Projektstatus
 

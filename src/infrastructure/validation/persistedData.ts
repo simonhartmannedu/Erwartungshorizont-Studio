@@ -159,6 +159,31 @@ const workspaceSchema = v.object({
   activeArchiveEntryId: v.nullable(v.string()),
   assignedGroupId: v.nullable(v.string()),
   setupCompletedAt: v.optional(v.nullable(v.string())),
+  qrCorrectionCheckpoint: v.optional(v.nullable(v.object({
+    version: v.literal(1),
+    phase: v.literal("waiting"),
+    packageId: v.pipe(v.string(), v.minLength(1), v.maxLength(128)),
+    examRef: v.string(),
+    groupId: v.string(),
+    rubricHash: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
+    exportedAt: v.pipe(v.string(), v.isoTimestamp()),
+    profile: v.object({
+      version: v.literal(1),
+      tone: v.picklist(["balanced", "encouraging", "direct"]),
+      detail: v.picklist(["brief", "standard", "detailed"]),
+      focus: v.picklist(["balanced", "reasoning", "nextStep"]),
+    }),
+    printPlan: v.object({
+      format: v.picklist(["papers", "labels"]),
+      pagesPerStudent: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(30)),
+      ruling: v.picklist(["lined", "squared", "blank"]),
+      prepareDuplex: v.boolean(),
+      copies: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(8)),
+    }),
+    examFileCount: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(100)),
+    submissionFileCount: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(100)),
+    submissionCount: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(1000)),
+  }))),
   updatedAt: v.string(),
   versions: v.array(
     v.object({

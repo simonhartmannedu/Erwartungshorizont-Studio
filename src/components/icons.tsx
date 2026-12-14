@@ -261,6 +261,12 @@ export const ChevronRightIcon = ({ className = "h-4 w-4" }: IconProps) => (
   </svg>
 );
 
+export const ChevronLeftIcon = ({ className = "h-4 w-4" }: IconProps) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
+    <path d="m14.5 6.5-5 5.5 5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 export const LinkIcon = ({ className = "h-4 w-4" }: IconProps) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
     <path d="M10 8.5H8a4 4 0 0 0 0 8h2.5" strokeLinecap="round" />

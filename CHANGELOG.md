@@ -4,6 +4,19 @@ Dieses Projekt verwendet [Semantic Versioning](https://semver.org/).
 
 ## Unveröffentlicht
 
+## 1.3.0 – 15.11.2026
+
+- Nach erfolgreichem KI-ZIP-Export bleibt ein lokaler Wartestand je Klassenarbeit und Lerngruppe erhalten, einschließlich Profil und Druckeinstellungen. Beim Wiederöffnen führt EWH nach dem Entsperren zur Ergebnisdatei; Originaldateien müssen nicht erneut ausgewählt werden. Paketkennung und Rubrik schützen vor falschen Zuordnungen. Der Wartestand ist in Vollbackups enthalten, Dateiinhalte und ungeprüfte KI-Ergebnisse bleiben flüchtig.
+- Der QR-Wizard zeigt einen klaren Fortschritt, beschriftete Vor-/Zurück-Pfeile und eine kurze Schrittanimation. Tastaturfokus folgt der Schrittüberschrift, Eingaben bleiben beim Zurückgehen erhalten und reduzierte Bewegung wird berücksichtigt.
+
+- Ein kompakter Wizard führt ausschließlich durch die QR-Korrektur: Drucken, Korrekturprofil, Dateien, KI-Auftrag und Ergebnisprüfung. Ohne KI entfällt die Dateiübergabe; vorhandene Ergebnisse haben einen Direkteinstieg. Nur der aktuelle Schritt ist sichtbar. Kurzanleitung in der Anwendung und im ZIP.
+- Fertige A4-Klausurbögen mit 1–30 Bearbeitungsseiten je Person, QR-Kopf auf jeder Seite, Seitenzahlen und Korrekturrand. Liniert, kariert oder blanko; optionale freie Rückseiten für Duplex. Klebeetiketten bleiben als zweite Druckoption erhalten.
+- Vor dem KI-Auftrag wird eine gemeinsame Korrekturpersönlichkeit für Ton, Ausführlichkeit und Feedback-Schwerpunkt abgefragt und bestätigt. Profiländerungen erfordern erneute Bestätigung. EWH-Kriterien und Punkte bleiben davon unabhängig; Recherche und Grenzen sind dokumentiert.
+- QR-Korrektur ersetzt Bogencheck: zufällige Arbeitscodes je Person und Klassenarbeit, A4-Ausschneidebogen als Druck-PDF und getrennte vertrauliche Zuordnung. Der Code enthält keine Namen oder Lösungen. Lokale Kamera oder Codeeingabe öffnen die manuelle Einzelkorrektur.
+- Freiwillige, standardmäßig ausgeschaltete KI-Dateiübergabe für alle Aufgabentypen. Export mit vollständiger Vorschau und ausdrücklichem Hinweis auf eigene Verantwortung, eigenes Risiko, Datenschutz und schulische Freigabe. Keine KI-Anbindung, kein automatischer Upload und keine automatische Schwärzung.
+- Das KI-ZIP erfordert die Auswahl der vollständigen Originalklausur und Materialien. Alle Schülerarbeiten werden als eine Sammel-PDF importiert und lokal seitenweise per QR-Code oder auslesbarer Arbeits-ID zugeordnet. Unklare Kennungen sperren den Export. Die ursprüngliche PDF und die Seitenzuordnung werden gemeinsam mitgegeben; Originaldateien lassen sich ansehen und umordnen, der Sammelscan lässt sich ersetzen. Startanleitung, KI-Auftrag, EWH, Ergebnisvorlage und Dateiliste mit Prüfsummen werden gemeinsam verpackt. Originaldateinamen werden durch neutrale Pfade ersetzt; Dateiinhalte und eingebettete Metadaten bleiben unverändert. Ohne Schülerantworten ist das Paket ausdrücklich als Vorbereitung gekennzeichnet.
+- Ergebnisimport prüft Rubrik-Fingerabdruck, Arbeitscodes, Aufgaben und Punktgrenzen. Jede Aufgabe und die Zuordnung müssen vor der Übernahme geprüft werden; vorhandene Punkte werden nur nach gesonderter Bestätigung ersetzt. Fehlende Aufgaben bleiben unverändert. Rückmeldungen lassen sich ausdrücklich anhängen; die Abschlussprüfung bleibt offen.
+- Codes und übernommene Bewertungen verwenden das vorhandene verschlüsselte Speicher- und Backupformat. Alte Bogencheck-Codes und Auswahlschlüssel bleiben lesbar. Ungeprüfte Vorschläge werden beim Sperren oder Verlassen des Bereichs verworfen.
 - Zugeklappte Korrekturabschnitte zeigen in der Kopfzeile ein kompaktes Kästchen mit erreichten und maximalen Punkten. Die Werte folgen der aktuellen Korrektur und Schülerauswahl; gesperrte Bewertungen bleiben auch in den Abschnittsbadges verborgen.
 
 ## 1.2.0 – 15.11.2026

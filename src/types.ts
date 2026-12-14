@@ -216,7 +216,7 @@ export interface StudentAssessment {
   /** Participation applies to this student in this particular classwork. */
   participationStatus?: StudentParticipationStatus;
   encryptedParticipationStatus?: EncryptedText | null;
-  /** Opaque, random work code printed on a Bogencheck answer sheet. */
+  /** Opaque, random work code for QR correction; field name retained for existing backups. */
   answerSheetCode?: string;
   encryptedAnswerSheetCode?: EncryptedText | null;
   correctionReview?: CorrectionReview;
@@ -250,8 +250,40 @@ export interface DraftWorkspace {
   assignedGroupId: string | null;
   /** Set once an EWH has been deliberately created or edited, independent of its title. */
   setupCompletedAt?: string | null;
+  /** A resumable export checkpoint; contains no names, work codes or file contents. */
+  qrCorrectionCheckpoint?: QrCorrectionCheckpoint | null;
   updatedAt: string;
   versions: DraftWorkspaceVersion[];
+}
+
+export interface CorrectionProfile {
+  version: 1;
+  tone: "balanced" | "encouraging" | "direct";
+  detail: "brief" | "standard" | "detailed";
+  focus: "balanced" | "reasoning" | "nextStep";
+}
+
+export interface QrPrintPlan {
+  format: "papers" | "labels";
+  pagesPerStudent: number;
+  ruling: "lined" | "squared" | "blank";
+  prepareDuplex: boolean;
+  copies: number;
+}
+
+export interface QrCorrectionCheckpoint {
+  version: 1;
+  phase: "waiting";
+  packageId: string;
+  examRef: string;
+  groupId: string;
+  rubricHash: string;
+  exportedAt: string;
+  profile: CorrectionProfile;
+  printPlan: QrPrintPlan;
+  examFileCount: number;
+  submissionFileCount: number;
+  submissionCount: number;
 }
 
 export interface DraftWorkspaceVersion {

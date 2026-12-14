@@ -17,7 +17,7 @@
       </a>
 
       <section class="start" id="start" aria-labelledby="start-title">
-        <p class="release-badge"><span>Neu</span> Version 1.2 ist da</p>
+        <p class="release-badge"><span>Neu</span> Version 1.3 ist da</p>
         <p class="eyebrow"><span aria-hidden="true"></span> Lokal. Ohne Konto. Kostenlos.</p>
         <h1 id="start-title">Wie möchtest du<br /><em>heute korrigieren?</em></h1>
         <div class="start-content">
@@ -40,18 +40,18 @@
           </aside>
 
           <div class="start-actions">
-            <section class="release-terminal" aria-labelledby="release-terminal-title" data-version="1.2.0">
+            <section class="release-terminal" aria-labelledby="release-terminal-title" data-version="1.3.0">
               <div class="terminal-bar">
                 <span class="terminal-lights" aria-hidden="true"><i></i><i></i><i></i></span>
                 <p id="release-terminal-title">ewh-studio · aktuelle Änderungen</p>
-                <span class="terminal-version">v1.2.0</span>
+                <span class="terminal-version">v1.3.0</span>
               </div>
-              <pre aria-label="Aktuelle Änderungen in Version 1.2.0"><code id="release-terminal-output"></code><span class="terminal-cursor" aria-hidden="true">▋</span></pre>
+              <pre aria-label="Aktuelle Änderungen in Version 1.3.0"><code id="release-terminal-output"></code><span class="terminal-cursor" aria-hidden="true">▋</span></pre>
               <div class="release-terminal-footer">
                 <a class="release-terminal-link" href="https://github.com/simonhartmannedu/Erwartungshorizont-Studio/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Alle Änderungen im GitHub-Changelog →</a>
                 <nav class="release-terminal-navigation" aria-label="Versionshinweise wechseln">
                   <button id="release-terminal-newer" type="button" aria-label="Neuere Versionshinweise anzeigen" title="Neuere Versionshinweise">←</button>
-                  <span id="release-terminal-position" aria-live="polite">1 / 8</span>
+                  <span id="release-terminal-position" aria-live="polite">1 / 10</span>
                   <button id="release-terminal-older" type="button" aria-label="Ältere Versionshinweise anzeigen" title="Ältere Versionshinweise">→</button>
                 </nav>
               </div>
@@ -103,6 +103,21 @@
         if (!terminal || !output || !versionLabel || !position || !newerButton || !olderButton) return;
 
         const releases = [
+          {
+            version: "1.3.0",
+            lines: [
+              "$ release v1.3.0",
+              "✓ QR-Wizard: Sammel-PDF automatisch per QR-Code zuordnen, KI-Wartestand speichern",
+              "✓ Fertige Klausurbögen mit Seitenzahl je Person, Lineatur und QR-Code auf jeder Seite",
+              "✓ QR-Etiketten ohne Namen als Druck-PDF; Zuordnung getrennt aufbewahren",
+              "✓ Arbeiten per QR-Code lokal öffnen und vollständig ohne KI korrigieren",
+              "✓ Freiwillige KI-Dateiübergabe: ausgeschaltet, bis du sie bewusst öffnest",
+              "✓ Originalklausur, EWH und ausgewählte Schülerarbeiten als geführtes KI-ZIP zusammenstellen",
+              "✓ Nutzung auf eigenes Risiko; keine automatische Übertragung oder Anonymisierung",
+              "✓ Ergebnisvorschläge je Aufgabe prüfen; vorhandene Punkte nur ausdrücklich ersetzen",
+              "✓ Geprüfte Ergebnisse und Rückmeldungen zurück in den EWH übernehmen"
+            ]
+          },
           {
             version: "1.2.0",
             lines: [

@@ -15,6 +15,7 @@ import {
   DraftBundle,
   DraftWorkspace,
   DraftWorkspaceVersion,
+  QrCorrectionCheckpoint,
   Exam,
   ExpectationArchiveEntry,
   Section,
@@ -26,7 +27,6 @@ import {
   GroupAccessMode,
   ThemeMode,
   VisualTheme,
-  AnswerSheetSettings,
   AnswerSheetBlock,
 } from "./types";
 import type { ExamTemplateDefinition } from "./data/templates";
@@ -178,8 +178,9 @@ import { ConfirmDialog } from "./components/ConfirmDialog";
 import { AppFooter, koFiUrl } from "./components/AppFooter";
 import { PointScaleControl } from "./components/PointScaleControl";
 import { GradeScaleRangeSection } from "./components/GradeScaleRangeSection";
-import { BogencheckPanel } from "./components/BogencheckPanel";
-import { BogencheckScanner } from "./components/BogencheckScanner";
+import { QrCorrectionPanel } from "./components/QrCorrectionPanel";
+import { applyReviewedCorrection, type ReviewedCorrection } from "./utils/qrCorrection";
+import { getQrResumeWorkspace, getWorkspaceQrCheckpoint, updateQrCorrectionCheckpoint } from "./utils/qrCorrectionSession";
 import { StudentRosterPanel } from "./components/StudentRosterPanel";
 import { StudentSelectionPanel } from "./components/StudentSelectionPanel";
 import { SectionAllocationOverview } from "./components/SectionAllocationOverview";
@@ -1000,7 +1001,7 @@ function App() {
     home: null,
     wizard: null,
     groups: null,
-    bogencheck: null,
+    qrCorrection: null,
     guidedBuilder: null,
     builder: null,
     archive: null,
@@ -1260,14 +1261,17 @@ function App() {
         // storage revision and make the first tab appear stale without any user change.
         skipInitialDraftPersistenceRef.current = !shouldSeedDemoWorkspace;
         skipInitialStudentDatabasePersistenceRef.current = !shouldSeedDemoWorkspace;
-        setDraftBundle(nextDraftBundle);
+        const pendingQrWork = !shouldSeedDemoWorkspace && !userPreferencesRef.current.easyMode
+          ? getQrResumeWorkspace(nextDraftBundle, nextStudentDatabase.groups.map((group) => group.id)) : null;
+        setDraftBundle(pendingQrWork ? { ...nextDraftBundle, activeWorkspaceId: pendingQrWork.id } : nextDraftBundle);
         setArchiveEntries(nextArchiveEntries);
         setStudentDatabase(nextStudentDatabase);
-        setActiveGroupId(nextStudentDatabase.groups[0]?.id ?? "");
+        const initialGroupId = pendingQrWork?.assignedGroupId ?? nextStudentDatabase.groups[0]?.id ?? "";
+        if (pendingQrWork) previousActiveGroupIdRef.current = initialGroupId;
+        setActiveGroupId(initialGroupId);
         setActiveStudentId(nextStudentDatabase.groups[0]?.students[0]?.id ?? "");
-        if (shouldSeedDemoWorkspace) {
-          setActiveTab("home");
-        }
+        if (shouldSeedDemoWorkspace) setActiveTab("home");
+        else if (pendingQrWork) setActiveTab("qrCorrection");
         setStorageError(null);
         setStorageReady(true);
       } catch (error) {
@@ -2231,55 +2235,6 @@ function App() {
     }));
   };
 
-  const createBogencheckTask = (type: Extract<AnswerSheetBlock, { type: "multipleChoice" | "matching" | "trueFalse" | "multipleResponse" | "ordering" }>["type"], title: string, maxPoints: number) => {
-    const taskId = crypto.randomUUID();
-    setActiveWorkspaceExam((current) => {
-      const task: Task = {
-        id: taskId,
-        title,
-        description: ({ multipleChoice: "Multiple-Choice-Aufgabe", multipleResponse: "Mehrfachauswahl-Aufgabe", trueFalse: "Richtig-/Falsch-Aufgabe", matching: "Zuordnungsaufgabe", ordering: "Reihenfolge-Aufgabe" })[type] + " auf dem Bogencheck-Beiblatt.",
-        category: ({ multipleChoice: "Multiple Choice", multipleResponse: "Mehrfachauswahl", trueFalse: "Richtig / Falsch", matching: "Zuordnung", ordering: "Reihenfolge" })[type],
-        maxPoints,
-        achievedPoints: 0,
-        expectation: "Siehe Lösungsschlüssel im Bogencheck.",
-      };
-      const sections = current.sections.length > 0
-        ? current.sections.map((section, index) => index === current.sections.length - 1 ? { ...section, tasks: [...section.tasks, task] } : section)
-        : [{ ...createSection(), tasks: [task] }];
-      return normalizeExamStructure({ ...current, sections });
-    });
-    return taskId;
-  };
-
-  const syncBogencheckSettings = (answerSheetSettings: AnswerSheetSettings) => {
-    const pointsByTaskId = new Map<string, number>();
-    const managedTitles = new Map<string, string>();
-    answerSheetSettings.blocks.forEach((block) => {
-      if (block.type === "numberedGaps" || !block.taskId) return;
-      const blockPoints = block.correctAnswers.reduce((total, _, index) => total + (block.answerPoints[index] ?? block.pointsPerAnswer ?? 0), 0);
-      pointsByTaskId.set(block.taskId, (pointsByTaskId.get(block.taskId) ?? 0) + blockPoints);
-      if (block.managedTask) managedTitles.set(block.taskId, block.title.trim() || ({ multipleChoice: "Multiple Choice", multipleResponse: "Mehrfachauswahl", trueFalse: "Richtig / Falsch", matching: "Zuordnung", ordering: "Reihenfolge" })[block.type]);
-    });
-
-    setActiveWorkspaceExam((current) => normalizeExamStructure({
-      ...current,
-      answerSheetSettings,
-      sections: current.sections.map((section) => ({
-        ...section,
-        tasks: section.tasks.map((task) => {
-          const maxPoints = pointsByTaskId.get(task.id);
-          if (maxPoints === undefined) return task;
-          return {
-            ...task,
-            title: managedTitles.get(task.id) ?? task.title,
-            maxPoints,
-            achievedPoints: Math.min(task.achievedPoints, maxPoints),
-          };
-        }),
-      })),
-    }));
-  };
-
   const triggerExamCelebration = () => {
     pushNotice("success", "Punkte vollständig erfasst", "Alle teilnehmenden Arbeiten haben Punkte für jede Aufgabe. Prüfe vor der Ausgabe noch die Abschlussprüfung.");
   };
@@ -2408,15 +2363,6 @@ function App() {
     const templatePatch = { ...patch };
     delete templatePatch.achievedPoints;
     if (Object.keys(templatePatch).length === 0) return;
-
-    const isBogencheckTask = (exam.answerSheetSettings?.blocks ?? []).some(
-      (block) => block.type !== "numberedGaps" && block.taskId === taskId,
-    );
-    if (templatePatch.maxPoints !== undefined && isBogencheckTask) {
-      delete templatePatch.maxPoints;
-      pushNotice("info", "Punkte werden im Bogencheck gepflegt", "Die maximale Punktzahl dieser Aufgabe ergibt sich automatisch aus Lösungsschlüssel und Punkten je Antwort.");
-      if (Object.keys(templatePatch).length === 0) return;
-    }
 
     if (templatePatch.maxPoints !== undefined) {
       const section = exam.sections.find((entry) => entry.id === sectionId) ?? null;
@@ -3154,26 +3100,54 @@ function App() {
       pushNotice("warning", "Klasse zuerst entsperren", "Arbeitscodes werden zusammen mit den Bewertungsdaten geschützt gespeichert.");
       return;
     }
-    setStudentDatabase((current) => activeGroup.students.reduce((next, student) => {
-      const assessment = getStudentAssessment(next, student.id, activeWorkspace.id);
-      return assessment.answerSheetCode
-        ? next
-        : updateStudentAnswerSheetCode(next, activeWorkspace.id, student.id, createAnswerSheetCode());
-    }, current));
-    pushNotice("success", "Arbeitscodes vorbereitet", "Die Antwortbögen können jetzt ohne Klarnamen gedruckt werden.");
+    setStudentDatabase((current) => {
+      const usedCodes = new Set(activeGroup.students.map((student) => getStudentAssessment(current, student.id, activeWorkspace.id).answerSheetCode).filter(Boolean));
+      return activeGroup.students.reduce((next, student) => {
+        const assessment = getStudentAssessment(next, student.id, activeWorkspace.id);
+        if (assessment.answerSheetCode) return next;
+        let code = createAnswerSheetCode();
+        while (usedCodes.has(code)) code = createAnswerSheetCode();
+        usedCodes.add(code);
+        return updateStudentAnswerSheetCode(next, activeWorkspace.id, student.id, code);
+      }, current);
+    });
+    pushNotice("success", "Arbeitscodes vorbereitet", "Die QR-Etiketten können jetzt ohne Klarnamen gedruckt werden. Die Zuordnung bleibt lokal.");
   };
 
-  const handleApplyBogencheckScores = (studentId: string, scoresByTaskId: Record<string, number>) => {
-    if (!activeWorkspace || !activeGroup) return;
-    if (activeGroupIsProtected && !activeGroupPassword) return;
-    const taskMaximums = new Map(activeWorkspace.exam.sections.flatMap((section) => section.tasks.map((task) => [task.id, task.maxPoints] as const)));
-    setStudentDatabase((current) => Object.entries(scoresByTaskId).reduce((next, [taskId, score]) => {
-      const maximum = taskMaximums.get(taskId);
-      if (maximum === undefined) return next;
-      return updateStudentScore(next, activeWorkspace.id, studentId, taskId, Math.min(maximum, Math.max(0, score)), taskRubricSignatures[taskId]);
-    }, current));
-    setActiveStudentId(studentId);
-    pushNotice("success", "Bogencheck übernommen", "Die Multiple-Choice-Punkte wurden in die Punktetabelle übertragen.");
+  const handleSaveQrCheckpoint = async (checkpoint: QrCorrectionCheckpoint | null): Promise<boolean> => {
+    if (!activeWorkspace || !activeGroup || assessmentLocked || hasLocalSaveFailureRef.current) return false;
+    try {
+      const nextBundle = updateQrCorrectionCheckpoint(draftBundle, activeWorkspace.id, activeGroup.id, checkpoint);
+      setDraftBundle(nextBundle);
+      const write = saveDraft(nextBundle);
+      trackLocalSave(write);
+      await write;
+      if (hasLocalSaveFailureRef.current) {
+        setDraftBundle((current) => ({ ...current, workspaces: current.workspaces.map((entry) =>
+          entry.id === activeWorkspace.id && entry.qrCorrectionCheckpoint === checkpoint
+            ? { ...entry, qrCorrectionCheckpoint: activeWorkspace.qrCorrectionCheckpoint ?? null } : entry) }));
+        return false;
+      }
+      return true;
+    } catch (error) {
+      pushNotice("danger", "Wartestand nicht gespeichert", error instanceof Error ? error.message : "Bitte ein Vollbackup erstellen und den lokalen Speicher prüfen.");
+      return false;
+    }
+  };
+
+  const handleApplyQrCorrection = (result: ReviewedCorrection): boolean => {
+    if (!activeWorkspace || !activeGroup || assessmentLocked) return false;
+    try {
+      const next = applyReviewedCorrection(studentDatabase, activeWorkspace.exam, activeWorkspace.id, activeGroup.id, result);
+      setStudentDatabase(next);
+      const student = activeGroup.students.find((entry) => getStudentAssessment(next, entry.id, activeWorkspace.id).answerSheetCode === result.workCode);
+      if (student) setActiveStudentId(student.id);
+      pushNotice("success", "Geprüfte Ergebnisse übernommen", "Aufgabenpunkte und ausgewählte Rückmeldungen sind gespeichert. Die abschließende Durchsicht bleibt offen.");
+      return true;
+    } catch (error) {
+      pushNotice("warning", "Keine Ergebnisse übernommen", error instanceof Error ? error.message : "Bitte Zuordnung und Bewertungsgrundlage prüfen.");
+      return false;
+    }
   };
 
   const handleRemoveStudent = (groupId: string, studentId: string) => {
@@ -4792,45 +4766,55 @@ function App() {
             </div>
 
             <div
-              id={getTabPanelId("bogencheck")}
+              id={getTabPanelId("qrCorrection")}
               role="tabpanel"
-              aria-labelledby={getTabButtonId("bogencheck")}
-              hidden={activeTab !== "bogencheck"}
+              aria-labelledby={getTabButtonId("qrCorrection")}
+              hidden={activeTab !== "qrCorrection"}
               tabIndex={0}
               className="space-y-6"
             >
-              {activeTab === "bogencheck" ? (
+              {activeTab === "qrCorrection" ? (
                 activeWorkspace && activeGroup ? (
-                  <>
-                    <BogencheckPanel
+                  assessmentLocked ? (
+                    <Card title="QR-Korrektur entsperren" subtitle="Arbeitscodes und Zuordnung sind mit den Bewertungsdaten geschützt.">
+                      <p className="text-sm leading-6">Entsperre die aktive Lerngruppe über das Schloss in der Navigation. Danach kannst du QR-Etiketten drucken, Arbeiten öffnen und optional Ergebnisdateien prüfen.</p>
+                      <button type="button" className="button-primary mt-4" onClick={() => openHeaderUnlockDialog("scores")}>Lerngruppe für QR-Korrektur entsperren</button>
+                    </Card>
+                  ) : (
+                    <QrCorrectionPanel
+                      key={`${activeWorkspace.id}:${activeGroup.id}`}
                       exam={activeWorkspace.exam}
+                      examRef={activeWorkspace.id}
+                      groupId={activeGroup.id}
+                      checkpoint={getWorkspaceQrCheckpoint(activeWorkspace)}
+                      onSaveCheckpoint={handleSaveQrCheckpoint}
                       groupLabel={`${activeGroup.subject} · ${activeGroup.className}`}
-                      disabled={assessmentLocked}
-                      students={activeGroup.students.map((student) => ({
-                        id: student.id,
-                        alias: student.alias,
-                        fullName: globalSearchStudentNames[student.id] ?? student.alias,
-                        answerSheetCode: getStudentAssessment(studentDatabase, student.id, activeWorkspace.id).answerSheetCode ?? "",
-                      }))}
-                      onChange={syncBogencheckSettings}
-                      onCreateLinkedTask={createBogencheckTask}
+                      students={activeGroup.students.map((student) => {
+                        const assessment = getStudentAssessment(studentDatabase, student.id, activeWorkspace.id);
+                        return {
+                          id: student.id,
+                          label: globalSearchStudentNames[student.id] ? `${globalSearchStudentNames[student.id]} · ${student.alias}` : student.alias,
+                          workCode: assessment.answerSheetCode ?? "",
+                          taskScores: assessment.taskScores,
+                          participates: isStudentParticipating(studentDatabase, student.id, activeWorkspace.id),
+                        };
+                      })}
                       onCreateCodes={handleCreateAnswerSheetCodes}
-                      onPrintComplete={showSupportPrompt}
+                      onOpenStudent={(studentId) => { openCorrectionIssue(studentId); activateTab("builder"); }}
+                      onOpenResults={() => {
+                        setManualExamId(null);
+                        setCorrectionMode("individual");
+                        setActiveEditorTab("result");
+                        if (!activeGroup.students.some((student) => student.id === activeStudentId)) setActiveStudentId(activeGroup.students[0]?.id ?? "");
+                        activateTab("builder");
+                      }}
+                      onApplyReviewed={handleApplyQrCorrection}
                     />
-                    <BogencheckScanner
-                      exam={activeWorkspace.exam}
-                      disabled={assessmentLocked}
-                      students={activeGroup.students.map((student) => ({
-                        id: student.id,
-                        label: globalSearchStudentNames[student.id] ? `${globalSearchStudentNames[student.id]} · ${student.alias}` : student.alias,
-                        answerSheetCode: getStudentAssessment(studentDatabase, student.id, activeWorkspace.id).answerSheetCode ?? "",
-                      })).filter((student) => Boolean(student.answerSheetCode))}
-                      onApplyScores={handleApplyBogencheckScores}
-                    />
-                  </>
+                  )
                 ) : (
-                  <Card title="Bogencheck vorbereiten" subtitle="Lege zuerst einen Erwartungshorizont an und ordne ihm eine Lerngruppe zu.">
-                    <p className="themed-muted text-sm leading-6">Danach kannst du hier Antwortbögen mit QR-Arbeitscodes drucken und direkt über die Kamera prüfen.</p>
+                  <Card title="QR-Korrektur vorbereiten" subtitle="Lege zuerst einen Erwartungshorizont an und ordne ihm eine Lerngruppe zu.">
+                    <p className="themed-muted text-sm leading-6">Danach kannst du QR-Etiketten drucken und Arbeiten ohne KI oder mit freiwilliger externer KI-Unterstützung korrigieren.</p>
+                    <button type="button" className="button-primary mt-4" onClick={() => activateTab("builder")}>Zum Erwartungshorizont</button>
                   </Card>
                 )
               ) : null}

@@ -3,9 +3,8 @@ import { ArchiveIcon, CheckIcon, GroupIcon, HomeIcon, LoadingIcon, LockIcon, Pen
 import { createLocalSearchIndex, searchLocalIndex } from "../utils/localSearch";
 import type { GlobalSearchResult } from "./AppHeader";
 
-export type AppTabId = "home" | "wizard" | "guidedBuilder" | "builder" | "groups" | "bogencheck" | "archive" | "backup";
+export type AppTabId = "home" | "wizard" | "guidedBuilder" | "builder" | "groups" | "qrCorrection" | "archive" | "backup";
 
-/** Bogencheck remains implemented, but is not released in the primary navigation yet. */
 /**
  * These are the durable destinations of the workspace. The first three items
  * follow the natural workflow: define the learning group, create classwork,
@@ -16,6 +15,7 @@ export const tabs: { id: AppTabId; label: string }[] = [
   { id: "groups", label: "Lerngruppen" },
   { id: "guidedBuilder", label: "Klassenarbeit erstellen" },
   { id: "builder", label: "Klassenarbeit korrigieren" },
+  { id: "qrCorrection", label: "QR-Korrektur" },
   { id: "archive", label: "Archiv" },
   { id: "backup", label: "Backup" },
 ];
@@ -43,7 +43,7 @@ export const TabIcon = ({ id }: { id: AppTabId }) => {
       return <PencilIcon />;
     case "groups":
       return <GroupIcon />;
-    case "bogencheck":
+    case "qrCorrection":
       return <ScanIcon />;
     case "archive":
       return <ArchiveIcon />;
