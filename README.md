@@ -22,7 +22,7 @@ Damit kannst du:
 - Bewertungsbögen, Klassenübersichten und Notenlisten als Druck-PDF, Word-Datei und – für Notenlisten – CSV ausgeben;
 - auf Bewertungsbögen ein freies Feld für Datum und Unterschrift der Eltern ausgeben;
 - QR-Klausurbögen mit gewünschter Seitenzahl und Lineatur oder Klebeetiketten ohne Namen als Druck-PDF erstellen;
-- auf eigenen Wunsch Originalklausur, EWH und ausgewählte Schülerarbeiten lokal als KI-ZIP zusammenstellen und Ergebnisvorschläge nach Einzelprüfung übernehmen;
+- auf eigenen Wunsch Originalklausur, EWH und handschriftliche Schülerarbeiten lokal als KI-ZIP zusammenstellen, extern eine rot korrigierte Scan-PDF erstellen und Punktvorschläge nach Einzelprüfung in EWH übernehmen;
 - abgeschlossene Arbeiten archivieren und für das nächste Schuljahr wiederverwenden;
 - verschlüsselte Sicherungen deines Arbeitsstands anlegen.
 

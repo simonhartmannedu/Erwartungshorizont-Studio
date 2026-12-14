@@ -49,14 +49,14 @@ export const QrCorrectionPanel = ({ exam, examRef, groupLabel, groupId, checkpoi
   </QrWizardFrame>;
 
   return <Card title="QR-Korrektur" subtitle={context}>
-    <p className="mb-5 text-sm leading-6">Bögen drucken → Arbeiten korrigieren → Ergebnisse zurück in den EWH.</p>
+    <p className="mb-5 text-sm leading-6">Eigene Klausur vorbereiten → QR-Schreibseiten drucken → handschriftlich bearbeiten → als Sammel-PDF scannen → korrigieren.</p>
     <div className="grid gap-4 md:grid-cols-2">
       <div className="rounded-xl border p-4 space-y-3">
         <h3 className="font-semibold">Ohne KI</h3><p className="themed-muted text-sm">QR-Code ordnet die Arbeit zu. Du korrigierst im EWH.</p>
         <button type="button" className="button-primary" disabled={!students.length} onClick={() => setMode("manual")}>Ohne KI starten</button>
       </div>
       <div className="rounded-xl border p-4 space-y-3">
-        <h3 className="font-semibold">Mit externer KI</h3><p className="themed-muted text-sm">Klausur und Sammel-PDF mitgeben, Vorschläge prüfen. Freiwillig, auf eigenes Risiko.</p>
+        <h3 className="font-semibold">Mit externer KI</h3><p className="themed-muted text-sm">Klausur, EWH und Sammel-PDF selbst an die KI geben. Rot korrigierte PDF dort erstellen, geprüfte Punkte hier übernehmen. Freiwillig, auf eigenes Risiko.</p>
         <button type="button" className="button-secondary" disabled={!students.length || !hasTasks} onClick={() => setMode("ai")}>{checkpoint ? "Wartestand öffnen" : "Mit KI starten"}</button>
       </div>
     </div>

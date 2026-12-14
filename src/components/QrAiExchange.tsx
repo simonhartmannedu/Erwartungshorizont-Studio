@@ -180,10 +180,10 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
   };
   const steps = ["Drucken", "Profil", "Dateien", "KI-Auftrag", "Prüfen"];
   const instructions = [
-    "Codes vorbereiten, Druckformat wählen und Bögen verteilen. Schon gedruckt? Weiter zum Profil.",
+    "Leere QR-Schreibseiten zur eigenen Klausur drucken. Handschriftliche Arbeiten anschließend am Kopierer als eine Sammel-PDF scannen. Schon gedruckt? Weiter zum Profil.",
     "Ton und Umfang wählen. Die Punkte richten sich in jedem Fall nach dem EWH.",
     "Originalklausur und eine Sammel-PDF aller Schülerarbeiten auswählen. Seiten werden per QR-Code/ID zugeordnet.",
-    "ZIP speichern, entpacken und die enthaltenen Unterlagen selbst an die freigegebene KI geben.",
+    "Unterlagen selbst an die freigegebene KI geben. Dort rot korrigierte PDF und separate Ergebnis-JSON anfordern.",
     checkpoint ? "Passende Ergebnis-JSON hochladen, prüfen und übernehmen." : "Das ausgefüllte Ergebnis-JSON der KI einlesen. Jeden Vorschlag am Original prüfen und erst dann übernehmen.",
   ];
   const nextDisabled = step === 0 ? !codesReady : step === 1 ? !profileConfirmed : step === 2 ? !(checkpoint || (hasExam && assignmentConfirmed && !unresolvedPages && !filesBusy)) : step === 3 ? !(checkpoint || exported || startAtResults) : false;
@@ -206,7 +206,8 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
     {step === 3 && checkpoint ? <div className="qr-waiting"><h4>{saving ? "Wartestand wird gespeichert …" : "Paket bereits gespeichert"}</h4><p>Du kannst direkt zur Ergebnis-JSON zurückkehren. Neue Dateien oder andere Kriterien benötigen einen neuen Durchlauf.</p></div> : step === 3 ? <div className="space-y-4">
       <p className="text-sm">Im ZIP: EWH, Originalklausur, {attachments.filter((entry) => entry.kind === "submissionBundle").length} Sammel-PDF, KI-Auftrag und Ergebnisvorlage.</p>
       {!attachments.some((entry) => entry.kind === "submissionBundle") ? <p className="callout callout-warning text-sm">Vorbereitungspaket ohne Schülerantworten. Diese vor der KI-Korrektur ergänzen.</p> : null}
-      <ol className="list-decimal space-y-2 pl-5 text-sm"><li>ZIP entpacken und <strong>START_HIER.txt</strong> lesen.</li><li>KI-Auftrag kopieren. EWH, Dateiliste, Vorlage, Klausur und Schüler-Scans anhängen.</li><li>Die KI soll das ausgefüllte Ergebnis-JSON zurückgeben.</li></ol>
+      <ol className="list-decimal space-y-2 pl-5 text-sm"><li>ZIP entpacken und <strong>START_HIER.txt</strong> lesen.</li><li>KI-Auftrag kopieren. EWH, Dateiliste, Vorlage, Klausur und Schüler-Scans im externen KI-Werkzeug anhängen.</li><li>Zwei Ausgaben anfordern: eine <strong>rot korrigierte PDF der Scanseiten</strong> für die Rückgabe und eine <strong>Ergebnis-JSON mit den Punkten</strong> für EWH.</li></ol>
+      <p className="text-sm">Die PDF-Korrektur erfolgt im externen Werkzeug. Es muss PDF-Dateien bearbeiten und ausgeben können. Beide Ausgaben am Original prüfen.</p>
       <p className="text-sm leading-6"><strong>Freiwillig und auf eigenes Risiko.</strong> KI kann irren. Du verantwortest Bewertung und Datenschutz. EWH schwärzt keine Dateien und lädt nichts an eine KI hoch.</p>
       <details><summary className="cursor-pointer text-sm font-semibold">EWH-Paketinhalt ansehen</summary><pre className="qr-package-preview mt-3 max-h-80 overflow-auto rounded-lg border p-3 text-xs">{gradingPackage ? JSON.stringify(gradingPackage, null, 2) : "Bitte zuerst EWH und Arbeitscodes vorbereiten."}</pre></details>
       <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" disabled={saving} checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />Originalklausur, EWH, Zuordnung, Inhalte, Metadaten und schulische Freigabe geprüft. Ich nutze KI freiwillig in eigener Verantwortung und auf eigenes Risiko.</label>
@@ -214,18 +215,20 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
     </div> : null}
     {step === 4 ? <div className="space-y-4">
       {checkpoint && !preview ? <div className="qr-waiting" aria-label="Gespeicherter KI-Wartestand">
-        <h4>Auf KI-Ergebnis warten</h4><p>Stand gespeichert. ZIP entpacken, START_HIER.txt lesen und die KI nutzen.</p>
+        <h4>Auf KI-Ergebnis warten</h4><p>Stand gespeichert. ZIP entpacken, START_HIER.txt lesen und im externen KI-Werkzeug die rot korrigierte PDF sowie die Ergebnis-JSON erstellen.</p>
         <dl><dt>EWH</dt><dd>{exam.meta.title || "Klassenarbeit"}</dd><dt>Export</dt><dd>{formatDateTime(checkpoint.exportedAt)}</dd><dt>Dateien</dt><dd>{checkpoint.examFileCount} {checkpoint.examFileCount === 1 ? "Klausurdatei" : "Klausurdateien"} · {checkpoint.submissionFileCount} Sammel-PDF · {checkpoint.submissionCount} {checkpoint.submissionCount === 1 ? "Arbeit" : "Arbeiten"}</dd></dl>
         <p className="mt-3">Du kannst EWH schließen und später hier fortsetzen. Originaldateien musst du nicht erneut auswählen; sie bleiben im ZIP.</p>
       </div> : null}
       {rubricChanged ? <p role="alert" className="callout callout-warning text-sm">Der EWH wurde seit dem Paketexport geändert. Stelle zuerst den exportierten EWH über den EWH-Verlauf wieder her oder bereite ein neues Paket vor. Alte Vorschläge werden nicht auf die geänderten Kriterien übertragen.</p> : null}
       {!codesReady ? <p className="callout callout-warning text-sm">Für diese Lerngruppe fehlen Arbeitscodes. Im Schritt „Drucken“ vorbereiten.</p> : null}
+      <p className="text-sm">Die rot korrigierte PDF bleibt bei dir für Prüfung und Rückgabe. Hier nur die Ergebnis-JSON einlesen und die geprüften Punkte in EWH übernehmen.</p>
       <Field label="Ergebnisdatei (.json)"><input aria-label="Ergebnisdatei (.json)" className="field" type="file" accept=".json,application/json" onChange={async (event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (!file) return;
         setSource("");
         if (/\.zip$/i.test(file.name)) { setError("Bitte die ZIP-Datei entpacken und die Unterlagen an die KI geben. Hier nur das ausgefüllte Ergebnis-JSON der KI auswählen."); return; }
+        if (/\.pdf$/i.test(file.name)) { setError("Die rot korrigierte PDF bleibt bei dir. Bitte hier nur die Ergebnisdatei (.json) für die Punkte auswählen."); return; }
         if (file.size > MAX_CORRECTION_IMPORT_BYTES) { setError("Die Ergebnisdatei ist zu groß (maximal 2 MB)."); return; }
         try { setSource(await file.text()); } catch { setError("Die Datei konnte nicht gelesen werden."); }
       }} /></Field>
@@ -241,7 +244,7 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
       {preview?.submissions.map((submission) => <SubmissionReview key={submission.workCode} submission={submission} student={students.find((student) => student.workCode === submission.workCode)!} exam={exam} rubricSignature={rubricSignature} onApplyReviewed={applyReviewed} />)}
       {checkpoint && allImportedApplied ? <div className="rounded-xl border p-4 text-sm"><p>Alle Ergebnisse dieses Imports übernommen. Wenn keine weiteren Ergebnisdateien folgen:</p><button type="button" className="button-secondary mt-3" disabled={saving} onClick={() => void finishCheckpoint()}>Wartestand abschließen</button></div> : null}
       {checkpoint ? <details className="text-sm"><summary className="cursor-pointer font-semibold">Neues Paket vorbereiten</summary><p className="mt-2 themed-muted">Damit beendest du diesen Wartestand. Vorhandene Bewertungen und heruntergeladene Dateien bleiben erhalten.</p><button type="button" className="button-secondary mt-3" disabled={saving} onClick={() => void resetCheckpoint()}>Neuen Durchlauf starten</button></details> : null}
-      <p className="themed-muted text-sm">Nach der Übernahme: Abschlussprüfung durchführen und Schülerbögen unter „Ergebnis & Druck“ ausgeben.</p>
+      <p className="themed-muted text-sm">Nach der Übernahme: Abschlussprüfung durchführen und die extern korrigierte PDF zurückgeben. Ergänzende Schülerbögen findest du unter „Ergebnis & Druck“.</p>
     </div> : null}
     {error ? <p role="alert" className="mt-4 text-sm text-rose-700 dark:text-rose-300">{error}</p> : null}
     {status ? <p role="status" className="mt-4 text-sm">{status}</p> : null}

@@ -19,14 +19,20 @@ test("keeps the composer focused and leaves metadata for the editor", async ({ p
   const firstSection = page.locator(".composer-section").first();
   const taskRows = firstSection.locator(".composer-task-row");
   const firstTaskBeforeKeyboardMove = await taskRows.first().getAttribute("data-task-id");
+  const secondTaskBeforeKeyboardMove = await taskRows.nth(1).getAttribute("data-task-id");
+  const dragAnnouncements = page.locator('[role="status"][id^="DndLiveRegion-"]');
   await firstSection.locator(".composer-drag-handle").first().focus();
   await page.keyboard.press("Space");
   await expect(firstSection.locator(".composer-task-row-dragging")).toHaveCount(1);
   await expect(page.locator(".composer-drag-overlay")).toBeVisible();
+  // Wait for collision detection to initialize before sending movement keys.
+  await expect(dragAnnouncements).toContainText(`over droppable area composer-task:${firstTaskBeforeKeyboardMove}.`);
   await page.keyboard.press("ArrowDown");
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  // Rendering two frames does not guarantee that React has committed the new drop target.
+  await expect(dragAnnouncements).toContainText(`over droppable area composer-task:${secondTaskBeforeKeyboardMove}.`);
   await page.keyboard.press("Space");
-  await expect(taskRows.first()).not.toHaveAttribute("data-task-id", firstTaskBeforeKeyboardMove!);
+  await expect(taskRows.first()).toHaveAttribute("data-task-id", secondTaskBeforeKeyboardMove!);
+  await expect(taskRows.nth(1)).toHaveAttribute("data-task-id", firstTaskBeforeKeyboardMove!);
 
   await page.locator(".composer-task-move").first().selectOption({ index: 1 });
   await expect(page.locator(".composer-task-row")).toHaveCount(initialTaskCount + 1);

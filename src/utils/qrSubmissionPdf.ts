@@ -56,25 +56,32 @@ export const scanSubmissionPdf = async (file: File, examRef: string, workCodes: 
         if (textResult.workCode || textResult.issue === "ambiguous") pages.push(textResult);
         else {
           const original = page.getViewport({ scale: 1 });
-          const scale = Math.min(2.5, 2800 / Math.max(original.width, original.height));
-          const viewport = page.getViewport({ scale });
-          canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-          const context = canvas.getContext("2d", { willReadFrequently: true });
-          if (!context) throw new Error("Der Browser kann die PDF-Seiten nicht lesen.");
-          const task = page.render({ canvas, canvasContext: context, viewport, background: "white", annotationMode: 0 });
-          rendering = task;
-          await task.promise;
-          rendering = null;
-          signal.throwIfAborted();
           const qrValues: string[] = [];
-          // A full page handles arbitrary QR positions and rotation. Quadrants also
-          // expose conflicting codes on sheets accidentally scanned side by side.
-          const full = readRegion(context, 0, 0, canvas.width, canvas.height);
-          if (full) qrValues.push(full);
-          const halfWidth = Math.ceil(canvas.width / 2), halfHeight = Math.ceil(canvas.height / 2);
-          for (const [x, y] of [[0, 0], [Math.floor(canvas.width / 2), 0], [0, Math.floor(canvas.height / 2)], [Math.floor(canvas.width / 2), Math.floor(canvas.height / 2)]]) {
-            const value = readRegion(context, x, y, halfWidth, halfHeight);
-            if (value) qrValues.push(value);
+          const longestEdge = Math.max(original.width, original.height);
+          // Resampling can blur small QR modules differently across browsers.
+          // Retry missing codes at a second resolution; never guess page ownership.
+          const scales = new Set([Math.min(2.5, 2800 / longestEdge), Math.min(2, 2240 / longestEdge)]);
+          for (const scale of scales) {
+            signal.throwIfAborted();
+            const viewport = page.getViewport({ scale });
+            canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+            const context = canvas.getContext("2d", { willReadFrequently: true });
+            if (!context) throw new Error("Der Browser kann die PDF-Seiten nicht lesen.");
+            const task = page.render({ canvas, canvasContext: context, viewport, background: "white", annotationMode: 0 });
+            rendering = task;
+            await task.promise;
+            rendering = null;
+            signal.throwIfAborted();
+            // A full page handles arbitrary QR positions and rotation. Quadrants also
+            // expose conflicting codes on sheets accidentally scanned side by side.
+            const full = readRegion(context, 0, 0, canvas.width, canvas.height);
+            if (full) qrValues.push(full);
+            const halfWidth = Math.ceil(canvas.width / 2), halfHeight = Math.ceil(canvas.height / 2);
+            for (const [x, y] of [[0, 0], [Math.floor(canvas.width / 2), 0], [0, Math.floor(canvas.height / 2)], [Math.floor(canvas.width / 2), Math.floor(canvas.height / 2)]]) {
+              const value = readRegion(context, x, y, halfWidth, halfHeight);
+              if (value) qrValues.push(value);
+            }
+            if (resolveSubmissionPage(number, qrValues, text, examRef, workCodes).issue !== "missing") break;
           }
           pages.push(resolveSubmissionPage(number, qrValues, text, examRef, workCodes));
         }

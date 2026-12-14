@@ -157,6 +157,10 @@ test("übernimmt den vollständigen KI-Ablauf erst nach Einzelprüfung und speic
   test.setTimeout(120_000);
   await openQr(page, "ai");
   const pack = await preparePackage(page, 1);
+  // The externally marked PDF is kept for return; only the points JSON belongs here.
+  await page.getByLabel("Ergebnisdatei (.json)", { exact: true }).setInputFiles(pdf("korrigierte-schuelerarbeiten.pdf", "Fiktive externe Korrektur"));
+  await expect(page.getByRole("alert")).toContainText("Bitte hier nur die Ergebnisdatei (.json) für die Punkte auswählen.");
+  await expect(page.getByRole("article", { name: /^Ergebnisprüfung/ })).toHaveCount(0);
   const serialized = JSON.stringify(pack);
   for (const privateField of ["encryptedName", "achievedPoints", "teacherComment", "demo-student-", "PRIVATE_"]) expect(serialized).not.toContain(privateField);
   const result = pack.resultTemplate;

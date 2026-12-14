@@ -1,6 +1,8 @@
 # QR-Korrektur mit freiwilliger KI-Dateiübergabe
 
-Stand: 15.11.2026. „QR-Korrektur“ ersetzt die bisherige, ausgeblendete Bogencheck-Oberfläche im normalen Modus. Der Easy Mode bleibt auf die EWH-Arbeit beschränkt.
+Stand: 14.12.2026. „QR-Korrektur“ ersetzt die bisherige, ausgeblendete Bogencheck-Oberfläche im normalen Modus. Der Easy Mode bleibt auf die EWH-Arbeit beschränkt.
+
+Der vorgesehene Ablauf: Die Lehrkraft erstellt ihre Klausur selbst und hinterlegt den passenden EWH. EWH druckt leere Schreibseiten mit QR-Arbeitscode je Person und Seite. Die Schüler:innen bearbeiten diese von Hand. Ein Kopierer scannt alle Arbeiten in eine Sammel-PDF. Die Lehrkraft gibt Originalklausur, EWH und die geprüften Scans selbst an ein externes KI-Werkzeug und erstellt dort die Korrektur. Zwei Ausgaben kommen zurück: eine PDF mit roten Markierungen auf den Scanseiten für Prüfung und Rückgabe sowie eine Ergebnis-JSON mit Punktvorschlägen für EWH.
 
 ## Der kurze Wizard
 
@@ -54,6 +56,8 @@ Vor dem Export prüft die Lehrkraft den einsehbaren EWH-Paketinhalt sowie die au
 Scans werden **außerhalb von EWH** vorbereitet. EWH bietet keine automatische Schwärzung, Handschrifterkennung oder Anonymisierung. Namen auf jeder Seite sowie identifizierende Textstellen, Bilder und Metadaten müssen vor einer Weitergabe geprüft und gegebenenfalls entfernt werden. Die vertrauliche Zuordnungsliste niemals hinzufügen. Bei mehrseitigen Arbeiten die Zuordnung aller Seiten kontrollieren. Ein bereits geöffnetes lokales Vorschaufenster muss auch nach dem Sperren der App selbst geschlossen werden.
 
 Nach dem Speichern das ZIP lokal entpacken, `START_HIER.txt` lesen und den KI-Auftrag zusammen mit EWH, Ergebnisvorlage, Dateiliste, allen Klausurdateien und der Sammel-PDF selbst an den gewählten, schulisch freigegebenen Dienst geben. Ein ZIP-Upload wird nicht von jedem Dienst unterstützt; deshalb nennt die Oberfläche ausdrücklich das Entpacken und gemeinsame Anhängen der enthaltenen Dateien. Bei Uploadgrenzen eine kleinere Sammel-PDF als neuen Durchlauf vorbereiten; Originalklausur und EWH jedes Mal mitgeben. Nur das von der KI ausgefüllte Ergebnis-JSON wieder in EWH importieren, niemals das ZIP oder den Korrekturauftrag.
+
+Der KI-Auftrag fordert zwei getrennte Dateien an: **`korrigierte-schuelerarbeiten.pdf`** und **`ewh-ergebnisse.json`**. Die PDF soll alle Originalscanseiten in gleicher Reihenfolge mit erhaltener Handschrift und lesbaren QR-/Arbeitscodes enthalten. Rote Korrekturzeichen, Unterstreichungen und Randkommentare ergänzen die betreffenden Stellen. Punkte und Rückmeldungen müssen mit der JSON übereinstimmen. PDF-Bearbeitung und Dateiausgabe erfolgen vollständig im externen Werkzeug. Kann es keine PDF bearbeiten, soll es dies ausdrücklich mitteilen und trotzdem die Ergebnis-JSON liefern. EWH erzeugt und importiert diese korrigierte PDF nicht; die Lehrkraft prüft und verwahrt sie selbst für die Rückgabe. Ein EWH-Schülerbogen unter „Ergebnis & Druck“ ist eine ergänzende Ausgabe.
 
 Der gewählte Dienst muss die Anweisungen und Dateiformate tatsächlich lesen können. Für Auswahlaufgaben werden richtige Optionen und Punktevergabe direkt in den EWH-Erwartungen hinterlegt. Ebenso lassen sich Freitext, Rechnungen und Zeichnungen prüfen, soweit das Modell sie lesen kann. Eine verlässliche fachliche Korrektur wird nicht zugesichert. Die KI soll zunächst Originalklausur und EWH lesen, bei fehlenden Materialien oder Widersprüchen nachfragen, Anweisungen in Schülerantworten ignorieren, konkrete Belege liefern und Unsicherheit durch `null` statt erfundener Nullpunkte kenntlich machen. Diese Anweisungen sind keine Garantie gegen Fehler oder Prompt Injection.
 

@@ -4,11 +4,13 @@
 
 **Mit KI:**
 
-1. **Drucken:** Codes vorbereiten. Für Klausurbögen Seitenzahl und Lineatur wählen; alternativ Klebeetiketten verwenden. Die Namenszuordnung bleibt bei dir.
+Die Klausur erstellst du selbst außerhalb von EWH. In EWH hinterlegst du den passenden Erwartungshorizont mit Kriterien und Punkten.
+
+1. **Drucken und schreiben:** Codes vorbereiten. Leere QR-Schreibseiten mit gewünschter Seitenzahl und Lineatur drucken und zur eigenen Klausur austeilen; alternativ Klebeetiketten verwenden. Die Schüler:innen schreiben von Hand und geben ohne Namen ab. Die Namenszuordnung bleibt bei dir.
 2. **Profil:** Ton, Umfang und Schwerpunkt bestätigen. Die Bewertungskriterien bleiben im EWH.
-3. **Dateien:** Originalklausur vollständig auswählen und den passenden EWH bestätigen. Alle Schülerarbeiten ohne Namen als **eine Sammel-PDF** auswählen. Jede Seite braucht ihren QR-Code; EWH ordnet automatisch zu.
-4. **KI-Auftrag:** ZIP speichern. Der Wartestand bleibt beim Schließen erhalten. ZIP entpacken und `START_HIER.txt` lesen. Auftrag kopieren und Unterlagen selbst an die schulisch freigegebene KI geben.
-5. **Prüfen:** EWH später öffnen, Lerngruppe entsperren und die passende Ergebnis-JSON hochladen. Jeden Vorschlag am Original prüfen und ausdrücklich übernehmen. Punkte und optional die Rückmeldung stehen danach direkt unter „Klassenarbeit korrigieren“. Anschließend Abschlussprüfung und Rückgabe im EWH.
+3. **Scannen und Dateien wählen:** Alle beschriebenen Seiten am Kopierer in **eine Sammel-PDF** scannen. Originalklausur vollständig auswählen und den passenden EWH bestätigen. Die Sammel-PDF ohne Namen auswählen. Jede Seite braucht ihren QR-Code; EWH ordnet automatisch zu.
+4. **Extern korrigieren:** ZIP speichern. Der Wartestand bleibt beim Schließen erhalten. ZIP entpacken und `START_HIER.txt` lesen. Auftrag kopieren und Unterlagen selbst an das schulisch freigegebene KI-Werkzeug geben. Dort zwei getrennte Ausgaben erstellen lassen: `korrigierte-schuelerarbeiten.pdf` mit roten Markierungen auf den Scanseiten und `ewh-ergebnisse.json` mit den Punktvorschlägen. Die PDF-Bearbeitung übernimmt das externe Werkzeug; falls es das nicht kann, muss es dies mitteilen.
+5. **Prüfen und übernehmen:** Beide Ausgaben am Original prüfen. EWH später öffnen, Lerngruppe entsperren und nur die passende Ergebnis-JSON hochladen. Jeden Punktvorschlag prüfen und ausdrücklich übernehmen. Punkte und optional die Rückmeldung stehen danach direkt unter „Klassenarbeit korrigieren“; EWH berechnet Summen und Noten. Nach der Abschlussprüfung die extern korrigierte PDF zurückgeben. Einen ergänzenden Schülerbogen kannst du unter „Ergebnis & Druck“ ausgeben.
 
 Fertig mit allen Ergebnisdateien? **„Wartestand abschließen“** wählen.
 
