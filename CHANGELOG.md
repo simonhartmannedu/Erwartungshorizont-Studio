@@ -1,6 +1,16 @@
 # Änderungsprotokoll
 
-## Unveröffentlicht – Sicherheitsausbau
+Dieses Projekt verwendet [Semantic Versioning](https://semver.org/). „Unveröffentlicht“ bezeichnet Änderungen in `main`, die noch keinem neuen Versionsrelease zugeordnet sind.
+
+## Unveröffentlicht
+
+### Dokumentation – 15.12.2026
+
+- Öffentliche Datenschutzerklärung, README, Sicherheitsrichtlinie und Datenhaltung an den aktuellen Quellstand angepasst: lokale PDF-Prüfung, Klartextgrenzen der Gruppenverschlüsselung, Crypto-V2-Backup-Kompatibilität und optionale lokale/Nextcloud-Sicherungen.
+- Aufbewahrung und vollständige lokale Löschung einschließlich technischer Vorgängerkopie und historischer Browserdaten erklärt; Hosting-Quellen und Aufsichtskontakt aktualisiert.
+- Bereits eingecheckten Sicherheitsausbau vom Versionsrelease unterschieden; frühere Testnachweise bleiben als solche gekennzeichnet. Die Paketversion bleibt unverändert bei `1.3.0`.
+
+### Sicherheitsausbau
 
 - Lerngruppenauswahl zusätzlich als zugängliches Dropdown in der Navigation; bisherige automatische Sperre beim Gruppenwechsel bleibt aktiv.
 - Crypto V2: AES-256-GCM, PBKDF2-SHA-256 mit 600.000 Iterationen, explizite Formatparameter und kontextgebundene AAD. Historische V1-Passwörter und Chiffrate bleiben lesbar.
@@ -11,10 +21,6 @@
 - Lokale PDF-Datenschutzprüfung vor KI-ZIP-Export mit sichtbaren Hinweisen auf Metadaten, Texttreffer und nicht durchgeführte Prüfungen. Keine automatische Schwärzung, Metadatenbereinigung oder externe Verbindung.
 - Neue Backups binden relevante Headerdaten kryptografisch und aktualisieren beim Export inneren Bewertungsschutz. Ältere Anwendungen können neue Chiffrate/Backups nicht lesen.
 - Begrenzte lokale Ressourcen-CSP; strikte Script-CSP, Envelope Encryption, vollständig atomare Wiederherstellung und Offline-Neustart bleiben offen. Vollständige Bewertung im Sicherheitsbericht.
-
-Dieses Projekt verwendet [Semantic Versioning](https://semver.org/).
-
-## Unveröffentlicht
 
 ## 1.3.0 – 15.11.2026
 

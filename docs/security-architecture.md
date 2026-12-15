@@ -1,6 +1,6 @@
-# Sicherheitsarchitektur – lokaler Entwicklungsstand 2026-12-15
+# Sicherheitsarchitektur – Stand 2026-12-15
 
-Dieser Stand ist ein inkrementeller Sicherheitsausbau, keine Zertifizierung und kein vollständiger Abschluss des Master-Prompts. Offene Freigabepunkte stehen im [Ergebnisbericht](security-upgrade-report.md).
+Der aktuelle `main`-Stand enthält einen inkrementellen Sicherheitsausbau. Die Dokumentation ist keine Zertifizierung; offene Anforderungen und Grenzen stehen im [Ergebnisbericht](security-upgrade-report.md).
 
 ## Verifizierter Ausgangsstand
 

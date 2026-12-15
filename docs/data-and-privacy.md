@@ -1,5 +1,7 @@
 # Datenschutz und Datenhaltung
 
+Stand: 15. Dezember 2026. Die öffentliche [Datenschutzerklärung](https://erwartungshorizont.cc/datenschutz/) beschreibt zusätzlich Hosting, Kontaktaufnahme und Betroffenenrechte.
+
 EWH-Studio verarbeitet Arbeitsstände und Schülerdaten grundsätzlich lokal im Browser. Es gibt kein verpflichtendes Benutzerkonto, keine zentrale Schülerdatenbank und keine Telemetrie.
 
 ## Wo Daten liegen
@@ -7,12 +9,18 @@ EWH-Studio verarbeitet Arbeitsstände und Schülerdaten grundsätzlich lokal im 
 | Daten | Speicherort |
 | --- | --- |
 | Klassenarbeiten, Archive und Schülerdaten | sql.js-Datenbank in IndexedDB des Browsers |
+| Technische Vorgängerkopie | unveränderter früherer SQLite-Datenstand in derselben IndexedDB; kein separates Vollbackup |
+| Historische Arbeitsstände aus älteren Installationen | gegebenenfalls weiterhin in `localStorage`; beim Übernehmen nicht automatisch gelöscht |
 | Darstellung, Bedienpräferenzen (einschließlich Ko-fi-Hinweisen) und Backup-Status | `localStorage` des Browsers |
 | Ausgewählte Sicherungs- und Nextcloud-Ordner | Browser-Ordnerfreigaben in IndexedDB; keine Datei- oder Zugangsdaten |
 | Sicherungen | von dir heruntergeladene, verschlüsselte Datei |
+| KI-Wartestand nach ZIP-Export | Arbeitsstandsmetadaten in der lokalen Datenbank und in verschlüsselten Vollbackups; ohne zusätzliche Gruppenverschlüsselung |
+| Ausgewählte Klausurdateien, PDF-Prüfung und ungeprüfte KI-Ergebnisse | flüchtig für den laufenden QR-Ablauf; nicht in Datenbank oder Backups |
 | Optionale Nextcloud-Ablage | ausschließlich eine neu erzeugte, verschlüsselte Backup-Datei im lokal synchronisierten und schulisch freigegebenen Nextcloud-Ordner |
 
 Löscht du Browserdaten, verwendest ein privates Fenster oder wechselst das Gerät, können lokale Daten verloren gehen. Deshalb sind regelmäßige verschlüsselte Backups wichtig.
+
+Produktiv-App und Demo verwenden getrennte Datenbanken und getrennte Bedienpräferenzen innerhalb derselben Website. Die Darstellungs-Themes verwenden teilweise gemeinsame ältere `localStorage`-Schlüssel. Die Trennung ist keine Zugriffssperre gegenüber anderem Code derselben Website. Ein Domainwechsel, ein anderes Browserprofil oder eine lokale Installation hat einen eigenen Speicherbereich. Es gibt keine automatische Übernahme oder Synchronisation. Beim Laden der gehosteten App fallen technische Zugriffsdaten beim Hosting-Anbieter GitHub an; die lokalen Inhalte werden dabei nicht übertragen. Ein vollständiger Offline-Neustart ist mangels Service Worker nicht garantiert.
 
 ## Was speichern, wann?
 
@@ -25,6 +33,8 @@ Löscht du Browserdaten, verwendest ein privates Fenster oder wechselst das Ger�
 Geschützte Lerngruppen speichern Namen verschlüsselt. Punkte, Kommentare, Unterschriften, Teilnahmestatus und Antwortbogencodes je Klassenarbeit liegen beim Speichern verschlüsselt vor. Für die aktive, entsperrte Gruppe werden diese Werte im JavaScript-Arbeitsspeicher bereitgestellt; beim Sperren werden sie dort entfernt und erneut verschlüsselt gespeichert. Nach 15 Minuten ohne Aktivität sperrt die Anwendung entsperrte Gruppen automatisch. Die globale Suche lädt Klarnamen nur für aktuell entsperrte Lerngruppen; beim Sperren oder automatischen Sitzungs-Timeout werden diese Suchdaten, der daraus abgeleitete flüchtige Volltextindex und die aktuelle Suchanfrage verworfen. Die Tippfehlersuche überträgt keine Anfragen oder Namen an externe Suchdienste. Gruppenpasswörter und Backup-Passwörter werden nicht dauerhaft gespeichert.
 
 Auf einem gemeinsam genutzten Gerät: Gruppe nach der Korrektur sperren, Browser schließen und kein Passwort im Browser speichern.
+
+**Die lokale Datenbank ist nicht vollständig verschlüsselt.** Gruppen-IDs, Fach, Klasse, Aliase, interne Kennungen, Zeitstempel, EWH-Texte und Klausurmetadaten bleiben im Klartext. Auch eine hinterlegte Gruppen-Standardunterschrift (`defaultSignatureDataUrl`) ist nicht gruppenverschlüsselt; individuell erfasste Bewertungsunterschriften geschützter Gruppen sind es. Namen in selbst eingegebenen Freitexten werden nicht automatisch erkannt oder verschlüsselt. Historische ungeschützte Gruppen können Klartextbewertungen enthalten. Ein verschlüsseltes Vollbackup schützt diese Inhalte im äußeren Backup-Container, ändert aber nichts an ihrem Schutz im Browser. Eine physisch sichere Löschung aller Klartextkopien im JavaScript-Arbeitsspeicher kann die Anwendung nicht garantieren.
 
 Die Abschlussprüfung speichert pro Person die Bewertungsgrundlage sowie den zuletzt bestätigten Prüfstand. Diese Daten werden für geschützte Lerngruppen wie die übrigen Bewertungsdaten verschlüsselt gespeichert und beim Sperren aus dem Arbeitsspeicher entfernt. Sie erscheinen nicht im Schülerbogen.
 
@@ -50,6 +60,8 @@ Vollbackups enthalten Arbeitsstände, Archive und – falls vorhanden – Schül
 
 Ein Backup-Passwort kann nicht wiederhergestellt werden. Teste eine wichtige Sicherung gelegentlich in einem getrennten Browserprofil. Dateiname sowie Format, Version und Erstellzeit der Backup-Datei sind nicht verschlüsselt; wähle deshalb auch den Speicherort bewusst.
 
+Neue Backups verwenden Crypto V2 und benötigen eine entsprechend aktuelle App; ältere Anwendungen können sie nicht lesen. Historische Backups bleiben grundsätzlich lesbar, unterliegen aber den dokumentierten [Kompatibilitäts- und Migrationsgrenzen](compatibility-matrix.md). Das Wiederherstellen eines Vollbackups ist derzeit nicht über alle Datenbereiche hinweg atomar: Einzelne Speicheraufträge sind abgesichert, ein Abbruch kann dennoch einen teilweise wiederhergestellten Gesamtstand hinterlassen. Deshalb die angebotene Vorab-Sicherung nutzen und den wiederhergestellten Stand prüfen. [Technische Grenzen und Rückweg](crypto-migration.md).
+
 ### Nextcloud-Ordner für freigegebene Speicherorte
 
 Die optionale Nextcloud-Funktion verbindet einen lokalen Ordner, der bereits durch den Nextcloud-Desktop-Client synchronisiert wird. EWH-Studio legt dort nur neu erzeugte, lokal verschlüsselte Vollbackups ab. Der Desktop-Client der Schule übernimmt die Übertragung. EWH-Studio erhält und speichert weder WebDAV-Adresse noch Nextcloud-Benutzernamen oder -Passwörter; im Browser liegt nur die Ordnerfreigabe. Sie erlaubt das Lesen des Ordners für die lokale Backup-Übersicht; Schreibzugriff fragt der Browser erst beim ausdrücklichen Speichern ab.
@@ -63,12 +75,18 @@ Office 365, OneDrive und iCloud werden nicht angebunden.
 Die Ko-fi-Einstellung wird als optionaler boolescher Wert in den vorhandenen, nach Demo und Produktivmodus getrennten Browserpräferenzen gespeichert. Ältere Einstellungen ohne diesen Wert behalten das bisherige Verhalten (Hinweise aktiv); ungültige Werte fallen auf diesen Standard zurück. Arbeitsstände und verschlüsselte Backups behalten ihr bestehendes Format. Erst das bewusste Öffnen des Ko-fi-Links führt zur externen Seite.
 
 
-### Sicherheitsausbau im Entwicklungsstand
+## Aktueller Verschlüsselungs- und Prüfstand
 
 Neue Chiffrate haben einen expliziten Kryptografie-Umschlag und 128-Bit-GCM-Tag. Neue Namen und Bewertungsfelder sind zusätzlich an technische IDs und ihren Feldtyp gebunden. Beim erfolgreichen Entsperren werden historische Gruppenfelder schrittweise vorbereitet; gespeichert wird ein atomarer Schülerdatenbank-Snapshot. Neue Backups sind mit älteren App-Versionen nicht lesbar. Bestehende Passwörter werden nicht zurückgesetzt. Details: [Kompatibilität](compatibility-matrix.md), [Migration und Rollback](crypto-migration.md).
-
-Vor dem ersten entsprechenden Speichervorgang vorhandene Daten können als unveränderte technische Vorgängerkopie zusätzlich in IndexedDB erhalten bleiben. Diese Kopie hat denselben Schutz wie die ursprünglichen Bytes, enthält gegebenenfalls ungeschützte Altwerte und kann später gelöschte Datensätze enthalten. Ein fertiger Aufbewahrungs-/Löschassistent dafür fehlt noch; dies ist ein offener Freigabepunkt.
 
 Die KI-Exportvorschau enthält jetzt eine [lokale Datenschutzprüfung](privacy-preflight.md). Sie untersucht lesbare PDFs und gleicht verfügbare lokale Vergleichsbegriffe ab. Nicht durchführbare Prüfungen werden angezeigt. Dateien einschließlich Metadaten bleiben unverändert; nur ZIP-Dateipfade werden neutralisiert. Namen und Vergleichslisten werden durch die Prüfung nicht an externe Dienste gesendet. Eine automatische PDF-/EXIF-Bereinigung oder vollständige Anonymisierung findet nicht statt.
 
 Eine [rechtliche Einordnung mit amtlichen Quellen und Abrufgrenzen](security-legal-context.md) beschreibt Voraussetzungen externer KI-Verarbeitung. Verschlüsselung, lokale Verarbeitung und fachliche Bestätigung allein sind keine pauschale Datenschutz- oder schulrechtliche Freigabe.
+
+## Aufbewahrung und Löschung
+
+Arbeitsstände bleiben im Browser gespeichert, bis sie in der App oder über die Browserverwaltung gelöscht werden beziehungsweise der Browser den Speicher entfernt. Archivieren ist keine Löschung. Eine allgemeine automatische Löschfrist ist nicht eingerichtet; die Schule muss ihre Aufbewahrungsfristen festlegen.
+
+Beim ersten Schreibvorgang mit bereits vorhandener SQLite-Datei wird deren damaliger Inhalt einmalig als technische Vorgängerkopie aufgehoben. Sie wird später nicht aktualisiert, nicht zusätzlich vollständig verschlüsselt und nicht automatisch gelöscht. Ihr Schutz entspricht den ursprünglichen Bytes; sie kann ungeschützte Altwerte und später gelöschte Datensätze enthalten. Reguläre logische Backups enthalten diese Kopie nicht. Eine Oberfläche zur gezielten Aufbewahrung oder Löschung fehlt noch. Übernommene historische Kerndaten in `localStorage` bleiben ebenfalls als Rückfallquelle erhalten und werden beim Löschen aktueller Einträge nicht automatisch mitgelöscht.
+
+Für eine vollständige Entfernung des lokalen EWH-Bestands müssen nach dem Schließen aller App-Tabs die Website-Daten der verwendeten Adresse im Browser gelöscht werden, einschließlich IndexedDB und `localStorage`. Das entfernt bei der gehosteten Website auch den Demo-Bestand, Einstellungen und gespeicherte Ordnerfreigaben. Benötigte und weiterhin zulässig aufzubewahrende Arbeitsstände vorher verschlüsselt sichern. Das Löschen der Website-Daten entfernt keine Downloads, separat gespeicherten Backups, Ausdrucke, Cloud-Kopien oder an externe Dienste weitergegebenen Dateien. Diese müssen nach dem jeweiligen schulischen Löschkonzept separat behandelt werden. Eine bloße Gruppensperre löscht keine dauerhaft gespeicherten Daten.

@@ -1,6 +1,6 @@
 # Ergebnisbericht – Security, Privacy & Cryptography Upgrade
 
-Stand: 2026-12-15, Ausgangscommit `618e507`, lokale unveröffentlichte Änderungen. Der Master-Prompt ist **teilweise erfüllt**; dieser Stand ist keine vollständige Sicherheits-/Releasefreigabe. Die [Anforderungsmatrix](security-requirements.md) begründet jede bewertete Abweichung. Browser-Abschlussprüfung siehe [Testnachweise](security-testing.md).
+Stand: 2026-12-15, Ausgangscommit `618e507`. Der Sicherheitsausbau ist mit Commit `492076e` in `main` enthalten; die Dokumentationsprüfung bezieht sich auf den anschließenden Stand `96aee31`. Die ursprünglichen Ausbauanforderungen sind **teilweise erfüllt**; dieser Stand ist keine vollständige Sicherheits-/Releasefreigabe. Die [Anforderungsmatrix](security-requirements.md) begründet jede bewertete Abweichung. Die folgenden Testangaben dokumentieren den damaligen Prüflauf; Browser-Abschlussprüfung siehe [Testnachweise](security-testing.md).
 
 ## 1. Ursprüngliche Architektur
 
@@ -18,7 +18,7 @@ Alle Namen und geschützten Bewertungsfelder werden vor Sitzungsfreigabe geprüf
 
 ## 4. Geänderte Dateien
 
-Die vollständige Dateiliste steht am Ende dieses Berichts. Es wurden keine Dependencies ergänzt, keine Nutzerdatenbanken geöffnet/verändert und keine Änderungen gepusht oder deployt. Browser-Tests verwenden isolierte Testprofile und synthetische Daten.
+Die vollständige Dateiliste des ursprünglichen Ausbaus steht am Ende dieses Berichts. Dabei wurden keine Dependencies ergänzt und keine Nutzerdatenbanken geöffnet/verändert. Die damalige Prüfung erfolgte vor dem GitHub-Push; inzwischen ist die Implementierung in `main` enthalten. Browser-Tests verwenden isolierte Testprofile und synthetische Daten.
 
 ## 5. Alte und neue Parameter
 
@@ -89,7 +89,7 @@ Zuerst Restore-Atomizität/Altimport-Reparatur und Recovery-Aufbewahrung einschl
 
 ## 18. Release Notes für Anwender
 
-Die Navigation bietet eine direkte Lerngruppenauswahl. Neue geschützte Daten verwenden einen stärkeren und versionierten lokalen Verschlüsselungsschutz; bestehende Passwörter bleiben erhalten. Vor dem freiwilligen KI-Dateiexport zeigt eine lokale Datenschutzprüfung Hinweise und ihre Grenzen. Dateien werden weiterhin nicht automatisch hochgeladen oder vollständig anonymisiert. Neue Backups benötigen die neue App-Version. Dieser lokale Entwicklungsstand ist noch nicht veröffentlicht und erfüllt noch nicht sämtliche Freigabeanforderungen.
+Die Navigation bietet eine direkte Lerngruppenauswahl. Neue geschützte Daten verwenden einen stärkeren und versionierten lokalen Verschlüsselungsschutz; bestehende Passwörter bleiben erhalten. Vor dem freiwilligen KI-Dateiexport zeigt eine lokale Datenschutzprüfung Hinweise und ihre Grenzen. Dateien werden weiterhin nicht automatisch hochgeladen oder vollständig anonymisiert. Neue Backups benötigen eine App mit Crypto-V2-Unterstützung. Die Implementierung ist in `main` enthalten; offene Anforderungen und die Grenzen der technischen Vorgängerkopie bleiben bestehen.
 
 ## Dateiliste
 

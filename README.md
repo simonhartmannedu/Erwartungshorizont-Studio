@@ -4,6 +4,8 @@ Erwartungshorizont-Studio hilft Lehrkräften, Erwartungshorizonte, Lerngruppen u
 
 [Landingpage öffnen](https://erwartungshorizont.cc/) · [Demo öffnen](https://erwartungshorizont.cc/demo/) · [Produktiv starten](https://erwartungshorizont.cc/app/)
 
+[Datenschutzerklärung](https://erwartungshorizont.cc/datenschutz/) · [Datenhaltung und Löschung](docs/data-and-privacy.md) · [Änderungsprotokoll](CHANGELOG.md)
+
 ![Screenshot von Erwartungshorizont-Studio](erwartungshorizontstudio.png)
 
 ## Wofür die Anwendung gedacht ist
@@ -26,7 +28,7 @@ Damit kannst du:
 - abgeschlossene Arbeiten archivieren und für das nächste Schuljahr wiederverwenden;
 - verschlüsselte Sicherungen deines Arbeitsstands anlegen.
 
-Die Demo enthält ausschließlich fiktive Daten.
+Die Demo enthält ausschließlich fiktive Beispieldaten und speichert ihren Arbeitsstand getrennt von der produktiven App. Für eigene Klassen und Korrekturen verwende die produktive App.
 
 Beim Klassenimport wählst du zuerst eine CSV- oder TXT-Datei und klickst dann auf **Import abschließen**. Lerngruppen werden anhand von **Fach und Klasse** zugeordnet: Dieselbe Klasse kann z. B. für Englisch und Mathematik getrennt importiert werden. Vorhandene Lerngruppen desselben Fachs müssen zum Ergänzen entsperrt sein. Fehler und übersprungene Klassen werden direkt beim Import erklärt.
 
@@ -62,14 +64,20 @@ Langfristig entsteht so eine persönliche, gut wiederverwendbare Sammlung von Kr
 
 ## Datenschutz und Sicherheit – verständlich erklärt
 
-Die Anwendung ist **local-first**: Arbeitsstände und Schülerdaten liegen im Browser auf deinem Gerät. Es gibt kein verpflichtendes Konto, keine Telemetrie und keinen zentralen Synchronisationsserver.
+Die Anwendung ist **local-first**: Arbeitsstände und Schülerdaten liegen im Browser auf deinem Gerät. Es gibt kein Nutzerkonto, keine Telemetrie und keinen zentralen Synchronisationsserver. Beim Laden der gehosteten Website verarbeitet GitHub Pages technische Zugriffsdaten; Arbeitsstände und ausgewählte Dateien werden nicht an den Website-Anbieter übertragen. Einzelheiten stehen in der [Datenschutzerklärung](https://erwartungshorizont.cc/datenschutz/).
 
 - Namen werden für geschützte Lerngruppen verschlüsselt gespeichert.
-- Punkte, Kommentare, Signaturen und Teilnahmestatus pro Klassenarbeit können mit dem Gruppenpasswort geschützt werden.
+- Punkte, Kommentare, Bewertungsunterschriften, Teilnahmestatus, QR-Arbeitscodes und Prüfvermerke geschützter Lerngruppen werden ebenfalls verschlüsselt gespeichert.
+- Neue Verschlüsselungen verwenden Crypto V2 mit AES-256-GCM und PBKDF2-SHA-256 mit 600.000 Iterationen. Historische Chiffrate bleiben lesbar; beim erfolgreichen Entsperren wird die Umstellung vorbereitet. Bestehende Passwörter bleiben gültig.
+- Nach 15 Minuten ohne Aktivität werden entsperrte Gruppen gesperrt. Klarnamen in der Suche und ungeprüfte KI-Vorschläge bleiben auf die entsperrte Sitzung begrenzt.
 - Backup-Dateien werden mit einem von dir gewählten Passwort verschlüsselt; dieses Passwort speichert die Anwendung nicht.
 - Bei mehreren geöffneten Tabs stoppt die Anwendung das Speichern, bevor ein neuerer Datenstand überschrieben werden könnte.
 
 Das ersetzt keine schulische Datenschutzprüfung: Besonders auf gemeinsam genutzten Geräten solltest du geschützte Gruppen sperren, den Browser nach der Arbeit schließen und regelmäßig ein verschlüsseltes Backup außerhalb des Browserprofils ablegen.
+
+Die Gruppenverschlüsselung umfasst nicht die gesamte lokale Datenbank: Fach, Klasse, Aliase, EWH-Texte und Klausurmetadaten sowie eine hinterlegte Gruppen-Standardunterschrift bleiben im Klartext. Namen in Freitexten werden nicht automatisch geschützt. Historische ungeschützte Gruppen behalten ihren bisherigen Schutzstand. Eine technische Vorgängerkopie und übernommene Altdaten können auch nach dem Löschen einzelner Einträge im Browser erhalten bleiben. Die [Hinweise zur Aufbewahrung und Löschung](docs/data-and-privacy.md#aufbewahrung-und-löschung) erklären den Umgang damit.
+
+Vor einem freiwilligen KI-ZIP-Export prüft EWH lesbare PDFs und Rubriktexte lokal auf mögliche Risiken. Bildmetadaten, Handschrift und unbekannte Namen sind damit nicht vollständig geprüft. Dateien werden unverändert mitgegeben; das ZIP ist unverschlüsselt. Die Prüfung ersetzt weder die eigene Sichtprüfung noch die schulische Freigabe des externen Dienstes. [Grenzen der lokalen Datenschutzprüfung](docs/privacy-preflight.md).
 
 Wichtig: Das Löschen des Browserprofils, privates Surfen, Speicherbereinigung oder ein Gerätewechsel können lokale Daten entfernen. Ein verlorenes Backup-Passwort kann nicht wiederhergestellt werden. Mehr dazu steht in [Datenschutz und Datenhaltung](docs/data-and-privacy.md).
 
@@ -102,7 +110,7 @@ npm install
 npm run dev
 ```
 
-Für die normale Nutzung genügt die gehostete Demo oder eine lokale Installation.
+Für die normale Nutzung genügt die [produktive App](https://erwartungshorizont.cc/app/). Die Demo dient zum Ausprobieren. Bei einer lokalen Installation öffnest du die von Vite angezeigte Adresse im Browser. Ein Wechsel von Domain, Browserprofil oder Gerät übernimmt vorhandene Browserdaten nicht; dafür benötigst du ein verschlüsseltes Vollbackup. Ein vollständiger Offline-Neustart der gehosteten App ist derzeit nicht garantiert.
 
 ## Für die Wartung
 
@@ -131,18 +139,20 @@ Teile der Entwicklung erfolgen AI-unterstützt. Änderungen werden vor der Verö
 
 ## Lizenz und Beiträge
 
-Der Community-Kern ist unter [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`) lizenziert. Er bleibt lokal und ohne Cloud nutzbar. Hinweise zu Drittmaterial stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Der Community-Kern ist unter [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`) lizenziert und kann lokal betrieben werden. Hinweise zu Drittmaterial stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Sicherheitslücken bitte gemäß [SECURITY.md](SECURITY.md) vertraulich melden. Hinweise für Beiträge enthält [CONTRIBUTING.md](CONTRIBUTING.md).
 
 
-### Sicherheitsausbau (lokaler Entwicklungsstand, noch nicht veröffentlicht)
+## Technischer Sicherheitsstand
 
-Neue Verschlüsselungen verwenden Crypto V2 mit 600.000 PBKDF2-SHA-256-Iterationen und kontextgebundener AES-GCM-Authentifizierung. Historische Chiffrate und Backups werden weiter gelesen; neue Backups benötigen die neue App. Die Lerngruppenauswahl ist zusätzlich als Dropdown in der Navigation erreichbar. Der KI-Dateiexport erhält eine lokale Datenschutzprüfung mit ausdrücklich angezeigten Grenzen.
+Stand: 15. Dezember 2026. Der aktuelle `main`-Stand enthält Crypto V2, die lokale Datenschutzprüfung und die direkte Lerngruppenauswahl in der Navigation. Die Paketversion bleibt `1.3.0`; Änderungen seit diesem Release stehen im Abschnitt „Unveröffentlicht“ des [Änderungsprotokolls](CHANGELOG.md).
+
+Neue Backups benötigen eine App mit Crypto-V2-Unterstützung; ältere Anwendungen können sie nicht lesen. Bewahre vor einem Versionswechsel ein kompatibles altes Backup getrennt auf und prüfe Wiederherstellungen in einem separaten Browserprofil.
 
 - [Sicherheitsarchitektur](docs/security-architecture.md) und [Bedrohungsmodell](docs/threat-model.md)
 - [Kompatibilitätsmatrix](docs/compatibility-matrix.md) und [Migration/Rollback](docs/crypto-migration.md)
 - [Privacy Preflight](docs/privacy-preflight.md) und [Testnachweise](docs/security-testing.md)
 - [Ergebnisbericht und offene Maßnahmen](docs/security-upgrade-report.md), [Anforderungsbewertung](docs/security-requirements.md)
 
-Der vollständige Master-Prompt ist noch nicht erfüllt. Insbesondere Envelope Encryption, vollständiger Offline-Neustart, domänenübergreifend atomarer Restore, sichere Aufbewahrung/Löschung der technischen Vorgängerkopie und ein vollständiger Legacy-Rollback bleiben offen. Keine vollständige Vorwärtskompatibilität und keine Freigabe für beliebige externe KI-Dienste.
+Offen sind unter anderem eine vollständig atomare Wiederherstellung aller Datenbereiche, die Bedienoberfläche zur Aufbewahrung und Löschung der technischen Vorgängerkopie, ein vollständiger Rückweg zu alten App-Versionen und der Offline-Neustart. Die verlinkten Berichte dokumentieren die umgesetzten Maßnahmen, Testnachweise und offenen Punkte; sie sind keine Sicherheitszertifizierung.
