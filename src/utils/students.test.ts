@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./crypto";
+import { assessmentContext, studentNameContext, createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./crypto";
 import {
   getStudentParticipationStatus,
   hydrateSensitiveAssessmentsForGroup,
@@ -27,7 +27,7 @@ beforeAll(() => {
   });
 });
 
-describe("Klassen für weitere Fächer", () => {
+describe("Klassen für weitere Fächer", { timeout: 20_000 }, () => {
   it("unterscheidet gleiche Klassennamen nach Fach und ignoriert Großschreibung und äußere Leerzeichen", () => {
     expect(getStudentGroupKey(" Englisch ", "8A")).toBe(getStudentGroupKey("englisch", " 8a "));
     expect(getStudentGroupKey("Englisch", "8a")).not.toBe(getStudentGroupKey("Mathematik", "8a"));
@@ -40,7 +40,7 @@ describe("Klassen für weitere Fächer", () => {
     group.students = [{
       id: "quelle-schueler",
       alias: "8A-01",
-      encryptedName: await encryptText("Beispiel, Alex", "quelle-passwort"),
+      encryptedName: await encryptText("Beispiel, Alex", "quelle-passwort", studentNameContext(group.id, "quelle-schueler")),
       isAbsent: true,
       createdAt: "2026-08-18T08:00:00.000Z",
     }];
@@ -58,7 +58,7 @@ describe("Klassen für weitere Fächer", () => {
     expect(copy.students[0].id).not.toBe(source.students[0].id);
     expect(copy.students[0].isAbsent).toBeUndefined();
     expect(copy.defaultSignatureDataUrl).toBeNull();
-    await expect(decryptText(copy.students[0].encryptedName, "ziel-passwort")).resolves.toBe("Beispiel, Alex");
+    await expect(decryptText(copy.students[0].encryptedName, "ziel-passwort", studentNameContext(copy.id, copy.students[0].id))).resolves.toBe("Beispiel, Alex");
     await expect(decryptText(copy.students[0].encryptedName, "quelle-passwort")).rejects.toThrow();
     await expect(verifyPassword(copy.passwordVerifier, copy.id, "ziel-passwort")).resolves.toBe(true);
     const database: StudentDatabase = {
@@ -89,7 +89,7 @@ describe("Klassen für weitere Fächer", () => {
   });
 });
 
-describe("geschützte Abschlussprüfung", () => {
+describe("geschützte Abschlussprüfung", { timeout: 20_000 }, () => {
   const createDatabase = (): StudentDatabase => ({
     version: 1,
     groups: [{ id: "group", subject: "Deutsch", className: "T1", passwordVerifier: { ciphertext: "AA==", iv: "AA==", salt: "AA==" },
@@ -121,12 +121,12 @@ describe("geschützte Abschlussprüfung", () => {
   it("weist einen entschlüsselbaren, aber beschädigten Prüfstand zurück", async () => {
     const stored = createDatabase();
     stored.assessments["work::student"].correctionReview = undefined;
-    stored.assessments["work::student"].encryptedCorrectionReview = await encryptText('{"taskSignatures":42}', "test-passwort");
+    stored.assessments["work::student"].encryptedCorrectionReview = await encryptText('{"taskSignatures":42}', "test-passwort", assessmentContext("group", "student", "work", "correctionReview"));
     await expect(hydrateSensitiveAssessmentsForGroup(stored, "group", "test-passwort")).rejects.toThrow("Ungültige Daten der Abschlussprüfung");
   });
 });
 
-describe("arbeitsbezogene Teilnahme", () => {
+describe("arbeitsbezogene Teilnahme", { timeout: 20_000 }, () => {
   it("gilt nur für die gewählte Arbeit und wird bei geschützten Klassen verschlüsselt gespeichert", async () => {
     const password = "test-passwort";
     const groupId = "gruppe-1";
@@ -235,5 +235,21 @@ describe("Klassen umbenennen", () => {
     expect(renamed.groups[0]).toMatchObject({ id: "gruppe-9a", className: "10a" });
     expect(renamed.groups[0]?.students[0]?.id).toBe("schueler-1");
     expect(renamed.assessments["arbeit-1::schueler-1"]?.taskScores).toEqual({ aufgabe: 4 });
+  });
+});
+
+describe("geschützte Persistenz ohne Sitzung", () => {
+  it("speichert geschützte Klartextbewertungen ohne Feldchiffrate nicht versehentlich unverschlüsselt", async () => {
+    const database: StudentDatabase = {
+      version: 1,
+      groups: [{ id: "group", subject: "Test", className: "TEST", passwordVerifier: { ciphertext: "AA==", iv: "AA==", salt: "AA==" },
+        students: [{ id: "student", alias: "TEST-01", encryptedName: { ciphertext: "AA==", iv: "AA==", salt: "AA==" }, createdAt: "2025-01-01" }],
+        createdAt: "2025-01-01", updatedAt: "2025-01-01" }],
+      assessments: { student: { workspaceId: null, studentId: "student", taskScores: { task: 0 }, teacherComment: "Synthetischer Alttext", updatedAt: "2025-01-01", printedAt: null } },
+      updatedAt: "2025-01-01",
+    };
+    const before = JSON.stringify(database);
+    await expect(serializeStudentDatabaseForStorage(database, () => null)).rejects.toThrow("Geschützte Klartextbewertungen");
+    expect(JSON.stringify(database)).toBe(before);
   });
 });

@@ -219,7 +219,7 @@ export const prepareFileSave = async (
       return null;
     }
 
-    console.warn("System-Speicherdialog nicht verfügbar, nutze Browser-Download.", error);
+    console.warn("EWH_SAVE_PICKER_UNAVAILABLE: Browser-Download wird verwendet.");
     return {
       save: async (blob) => downloadBlob(filename, blob),
     };

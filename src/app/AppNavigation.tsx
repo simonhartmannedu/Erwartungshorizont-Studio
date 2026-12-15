@@ -66,6 +66,9 @@ type AppNavigationProps = {
   isActiveGroupUnlocked: boolean;
   onToggleSecurity: () => void;
   easyMode: boolean;
+  groups: { id: string; subject: string; className: string }[];
+  activeGroupId: string;
+  onSelectGroup: (groupId: string) => void;
 };
 
 const GlobalSearch = ({
@@ -164,11 +167,22 @@ export const AppNavigation = ({
   isActiveGroupUnlocked,
   onToggleSecurity,
   easyMode,
+  groups,
+  activeGroupId,
+  onSelectGroup,
 }: AppNavigationProps) => {
   const navigationTab = getNavigationTabId(activeTab);
 
   return (
   <div className="mb-6 no-print">
+    {!easyMode ? <label className="mb-2 flex min-w-0 flex-wrap items-center gap-2 text-sm">
+      <span className="label">Lerngruppe</span>
+      <select className="field w-full min-w-0 sm:w-auto sm:max-w-sm" aria-label="Lerngruppe in der Navigation" value={activeGroupId}
+        onChange={(event) => onSelectGroup(event.target.value)} disabled={groups.length === 0}>
+        <option value="">Lerngruppe wählen</option>
+        {groups.map((group) => <option key={group.id} value={group.id}>{group.subject} · {group.className}</option>)}
+      </select>
+    </label> : null}
     <div className="app-navigation-row flex min-w-0 flex-col gap-2 py-1 lg:flex-row lg:items-center lg:gap-3">
       <div role="tablist" aria-label="Hauptbereiche" className="app-navigation-tabs flex w-full min-w-0 gap-2 lg:w-auto">
         {getVisibleTabs(easyMode).map((tab) => (

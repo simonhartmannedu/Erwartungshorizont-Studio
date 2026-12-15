@@ -24,6 +24,7 @@ const SQLITE_DATABASE_VERSION = 1;
 const SQLITE_OBJECT_STORE = "sqlite";
 const SQLITE_BLOB_KEY = "app-storage";
 const SQLITE_REVISION_KEY = "app-storage-revision";
+const SQLITE_RECOVERY_KEY = "app-storage-before-crypto-v2";
 
 type SqliteDatabase = import("sql.js").Database;
 
@@ -335,32 +336,53 @@ const readPersistedDatabaseSnapshot = async () => {
 const writePersistedDatabaseBlob = async (bytes: Uint8Array, expectedRevision: number | null): Promise<number> => {
   const database = await openIndexedDb();
   try {
-    const transaction = database.transaction(SQLITE_OBJECT_STORE, "readwrite");
-    const store = transaction.objectStore(SQLITE_OBJECT_STORE);
-    const revisionValue = await runRequest(store.get(SQLITE_REVISION_KEY));
-    const currentRevision =
-      typeof revisionValue === "number" && Number.isSafeInteger(revisionValue) && revisionValue >= 0
-        ? revisionValue
-        : 0;
-
-    if (expectedRevision !== null && currentRevision !== expectedRevision) {
-      transaction.abort();
-      try {
-        await waitForTransaction(transaction);
-      } catch {
-        // The conflict is intentional; expose a stable application error below.
-      }
-      throw new StorageWriteConflictError();
-    }
-
-    const nextRevision = currentRevision + 1;
-    store.put(bytes, SQLITE_BLOB_KEY);
-    store.put(nextRevision, SQLITE_REVISION_KEY);
-    await waitForTransaction(transaction);
-    return nextRevision;
-  } finally {
-    database.close();
-  }
+    // Queue follow-up requests inside IDB callbacks. No await boundaries while
+    // this transaction is active (including Firefox/Safari event lifetimes).
+    return await new Promise<number>((resolve, reject) => {
+      const transaction = database.transaction(SQLITE_OBJECT_STORE, "readwrite");
+      const store = transaction.objectStore(SQLITE_OBJECT_STORE);
+      let failure: unknown = null;
+      let nextRevision = 0;
+      transaction.oncomplete = () => resolve(nextRevision);
+      transaction.onerror = () => reject(failure ?? transaction.error ?? new Error("IndexedDB-Transaktion fehlgeschlagen."));
+      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error("IndexedDB-Transaktion wurde abgebrochen."));
+      const abort = (error: unknown) => { failure = error; transaction.abort(); };
+      const write = () => {
+        try {
+          store.put(bytes, SQLITE_BLOB_KEY);
+          store.put(nextRevision, SQLITE_REVISION_KEY);
+          const verification = store.get(SQLITE_BLOB_KEY);
+          verification.onsuccess = () => {
+            const saved = verification.result;
+            if (!(saved instanceof Uint8Array) || saved.length !== bytes.length || saved.some((byte, index) => byte !== bytes[index])) {
+              abort(Object.assign(new Error("Die gespeicherten Daten konnten nicht verifiziert werden."), { name: "StorageVerificationError" }));
+            }
+          };
+        } catch (error) { abort(error); }
+      };
+      const revision = store.get(SQLITE_REVISION_KEY);
+      revision.onsuccess = () => {
+        try {
+          const currentRevision = typeof revision.result === "number" && Number.isSafeInteger(revision.result) && revision.result >= 0 ? revision.result : 0;
+          if (expectedRevision !== null && currentRevision !== expectedRevision) { abort(new StorageWriteConflictError()); return; }
+          if (currentRevision >= Number.MAX_SAFE_INTEGER) { abort(new Error("Die Speicherrevision ist ausgeschöpft.")); return; }
+          nextRevision = currentRevision + 1;
+          const recovery = store.get(SQLITE_RECOVERY_KEY);
+          recovery.onsuccess = () => {
+            if (recovery.result !== undefined) { write(); return; }
+            const original = store.get(SQLITE_BLOB_KEY);
+            original.onsuccess = () => {
+              try {
+                // Preserve exact original bytes; never decrypt the recovery copy.
+                if (original.result !== undefined) store.put(original.result, SQLITE_RECOVERY_KEY);
+                write();
+              } catch (error) { abort(error); }
+            };
+          };
+        } catch (error) { abort(error); }
+      };
+    });
+  } finally { database.close(); }
 };
 
 const readStoredValue = (database: SqliteDatabase, key: string) => {
@@ -386,9 +408,11 @@ const writeStoredValue = (database: SqliteDatabase, key: string, value: string) 
 };
 
 let databasePromise: Promise<SqliteDatabase> | null = null;
+let createDatabase: ((bytes: Uint8Array) => SqliteDatabase) | null = null;
 let writeQueue = Promise.resolve();
 let latestStudentSaveRequest = 0;
 let persistedRevision: number | null = null;
+let writeFailure: unknown = null;
 
 const getDatabase = () => {
   if (!databasePromise) {
@@ -400,6 +424,7 @@ const getDatabase = () => {
       const SQL = await initSqlJs({
         locateFile: () => wasmUrl,
       });
+      createDatabase = (bytes) => new SQL.Database(bytes);
 
       const persistedSnapshot = await readPersistedDatabaseSnapshot();
       persistedRevision = persistedSnapshot.revision;
@@ -413,6 +438,16 @@ const getDatabase = () => {
         )`,
       );
 
+      // Earlier installations used these exact localStorage keys. Only read them
+      // when no IndexedDB snapshot exists; never resurrect deleted data in an existing DB.
+      // Keep the original entries as a recovery source instead of deleting them.
+      if (!persistedSnapshot.bytes) {
+        for (const key of [DRAFT_KEY, ARCHIVE_KEY, STUDENT_DATABASE_KEY]) {
+          const legacyValue = window.localStorage.getItem(key);
+          if (legacyValue !== null) writeStoredValue(database, key, legacyValue);
+        }
+      }
+
       return database;
     })();
   }
@@ -422,19 +457,30 @@ const getDatabase = () => {
 
 const enqueueWrite = (operation: (database: SqliteDatabase) => void | Promise<void>) => {
   const nextWrite = writeQueue.then(async () => {
+    if (writeFailure) throw writeFailure;
     const database = await getDatabase();
-    await operation(database);
-    if (persistedRevision === null) {
-      throw new Error("Der lokale Speicherstand wurde nicht initialisiert.");
+    if (!createDatabase || persistedRevision === null) throw new Error("Der lokale Speicherstand wurde nicht initialisiert.");
+    // Crypto runs on a private SQLite copy before opening the IndexedDB transaction.
+    // Failed writes must never leak changes into subsequent saves.
+    const candidate = createDatabase(database.export());
+    try {
+      await operation(candidate);
+      persistedRevision = await writePersistedDatabaseBlob(candidate.export(), persistedRevision);
+      databasePromise = Promise.resolve(candidate);
+      database.close();
+    } catch (error) {
+      candidate.close();
+      throw error;
     }
-    persistedRevision = await writePersistedDatabaseBlob(database.export(), persistedRevision);
   });
 
   const handledWrite = nextWrite.catch((error: unknown) => {
+    writeFailure = error;
+    console.error("EWH_STORAGE_WRITE_FAILED", error instanceof Error ? error.name : "UnknownError");
     reportStorageFailure(error);
   });
   writeQueue = handledWrite;
-  return handledWrite;
+  return nextWrite;
 };
 
 export const loadDraft = async (): Promise<DraftBundle | null> => {

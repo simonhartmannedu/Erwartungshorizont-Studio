@@ -176,7 +176,9 @@ export const NumberInput = ({
   const [draft, setDraft] = useState(() => formatEditableNumber(value));
   const editedRef = useRef(false);
 
-  useEffect(() => {
+  // Hydrated values must be visible before the browser accepts edits in a
+  // newly unlocked field; a later effect can otherwise overwrite its selection.
+  useLayoutEffect(() => {
     setDraft(formatEditableNumber(value));
   }, [value]);
 

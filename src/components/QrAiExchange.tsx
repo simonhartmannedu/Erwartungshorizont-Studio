@@ -1,3 +1,4 @@
+import { runPrivacyPreflight, type PrivacyPreflight } from "../utils/privacyPreflight";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Exam, QrCorrectionCheckpoint, QrPrintPlan } from "../types";
 import { createQrCorrectionCheckpoint } from "../utils/qrCorrectionSession";
@@ -101,6 +102,7 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
   const [appliedCodes, setAppliedCodes] = useState<Set<string>>(() => new Set());
   const [attachments, setAttachments] = useState<CorrectionAttachment[]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [preflight, setPreflight] = useState<{ key: string; report: PrivacyPreflight } | null>(null);
   const [saving, setSaving] = useState(false);
   const [filesBusy, setFilesBusy] = useState(false);
   const [exported, setExported] = useState(false);
@@ -112,6 +114,19 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
   const codesKey = JSON.stringify(students.filter((student) => student.workCode).map((student) => student.workCode));
   const rubricSignature = getCorrectionRubricSignature(exam, examRef);
   const attachmentKey = attachments.map((entry) => entry.id).join(":");
+  const localTermsKey = JSON.stringify([...students.flatMap((student) => student.label.split(/[·,]/).map((part) => part.trim())), exam.meta.teacher, exam.meta.course].filter(Boolean));
+  const preflightKey = JSON.stringify([attachmentKey, rubricSignature, localTermsKey]);
+  const preflightReady = preflight?.key === preflightKey;
+  useEffect(() => {
+    if (step !== 3 || !gradingPackage || !attachments.length) return;
+    const controller = new AbortController();
+    setAcknowledged(false);
+    setPreflight(null);
+    void runPrivacyPreflight(attachments, gradingPackage.workCodes, gradingPackage.rubric, JSON.parse(localTermsKey) as string[], controller.signal)
+      .then((report) => { if (!controller.signal.aborted) setPreflight({ key: preflightKey, report }); })
+      .catch(() => { if (!controller.signal.aborted) setError("Die Datenschutzprüfung konnte nicht abgeschlossen werden. Bitte Dateiauswahl prüfen."); });
+    return () => controller.abort();
+  }, [step, attachments, gradingPackage, localTermsKey, preflightKey]);
   const hasExam = attachments.some((entry) => entry.kind === "exam");
   const unresolvedPages = attachments.some((entry) => entry.kind === "submissionBundle" && (!entry.index?.pages.length || entry.index.pages.some((page) => !page.workCode)));
   const rubricChanged = Boolean(checkpoint && gradingPackage && checkpoint.rubricHash !== gradingPackage.rubricHash);
@@ -136,7 +151,7 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
   const changeStep = (next: number) => { setError(""); setStatus(""); setStep(next); };
   const setSource = (value: string) => { setAppliedCodes(new Set()); setRaw(value); setPreview(null); setError(""); setStatus(""); };
   const savePackage = async () => {
-    if (!gradingPackage || !profileConfirmed || !assignmentConfirmed || !acknowledged || !hasExam || checkpoint || saving || filesBusy || unresolvedPages) return;
+    if (!preflightReady || !gradingPackage || !profileConfirmed || !assignmentConfirmed || !acknowledged || !hasExam || checkpoint || saving || filesBusy || unresolvedPages) return;
     const request = ++exportRequestRef.current;
     setSaving(true);
     setError("");
@@ -210,8 +225,20 @@ export const QrAiExchange = ({ exam, examRef, students, onApplyReviewed, context
       <p className="text-sm">Die PDF-Korrektur erfolgt im externen Werkzeug. Es muss PDF-Dateien bearbeiten und ausgeben können. Beide Ausgaben am Original prüfen.</p>
       <p className="text-sm leading-6"><strong>Freiwillig und auf eigenes Risiko.</strong> KI kann irren. Du verantwortest Bewertung und Datenschutz. EWH schwärzt keine Dateien und lädt nichts an eine KI hoch.</p>
       <details><summary className="cursor-pointer text-sm font-semibold">EWH-Paketinhalt ansehen</summary><pre className="qr-package-preview mt-3 max-h-80 overflow-auto rounded-lg border p-3 text-xs">{gradingPackage ? JSON.stringify(gradingPackage, null, 2) : "Bitte zuerst EWH und Arbeitscodes vorbereiten."}</pre></details>
+      <section className="surface-muted rounded-xl border p-3 space-y-2 text-sm" aria-label="Lokale Datenschutzprüfung" aria-live="polite">
+        <h4 className="font-semibold">Lokale Datenschutzprüfung</h4>
+        {!preflightReady ? <p>Dateien werden ausschließlich lokal geprüft …</p> : <>
+          {preflight.report.removed.map((text) => <p key={text}>{text}</p>)}
+          <ul>{preflight.report.files.map((file) => <li key={file.id} className="my-2 break-words">
+            <strong>{attachments.find((entry) => entry.id === file.id)?.file.name}</strong>: {file.status === "checked" ? "PDF-Prüfung durchgeführt" : "Nicht geprüft"}
+            {[...file.findings, ...file.limitations].map((text) => <p key={text}>{text}</p>)}
+          </li>)}</ul>
+          {preflight.report.rubricIdentityMatch ? <p role="alert">Der EWH-Freitext enthält möglicherweise identifizierende Angaben. Vor der Weitergabe prüfen und gegebenenfalls bearbeiten.</p> : <p>Lokaler Textabgleich im EWH durchgeführt; unbekannte Namen und andere Identifikatoren können unerkannt bleiben.</p>}
+          {preflight.report.limitations.map((text) => <p key={text}>{text}</p>)}
+        </>}
+      </section>
       <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" disabled={saving} checked={acknowledged} onChange={(event) => setAcknowledged(event.target.checked)} />Originalklausur, EWH, Zuordnung, Inhalte, Metadaten und schulische Freigabe geprüft. Ich nutze KI freiwillig in eigener Verantwortung und auf eigenes Risiko.</label>
-      <button type="button" className="button-primary" disabled={saving || !gradingPackage || !profileConfirmed || !assignmentConfirmed || !acknowledged || !hasExam || filesBusy || unresolvedPages} onClick={() => void savePackage()}>{saving ? "KI-Paket wird erstellt …" : "KI-Paket mit Klausur speichern (.zip)"}</button>
+      <button type="button" className="button-primary" disabled={saving || !preflightReady || !gradingPackage || !profileConfirmed || !assignmentConfirmed || !acknowledged || !hasExam || filesBusy || unresolvedPages} onClick={() => void savePackage()}>{saving ? "KI-Paket wird erstellt …" : "KI-Paket mit Klausur speichern (.zip)"}</button>
     </div> : null}
     {step === 4 ? <div className="space-y-4">
       {checkpoint && !preview ? <div className="qr-waiting" aria-label="Gespeicherter KI-Wartestand">

@@ -42,7 +42,7 @@ Vor dem Export sind die Wizard-Eingaben flüchtig. Dateiauswahl, erkannte Seiten
 
 ### Technische Einordnung der Verschlüsselung
 
-Die Verschlüsselung findet im Browser mit Web Crypto statt: Aus dem Passwort wird mit PBKDF2-HMAC-SHA-256 (250.000 Iterationen und zufälligem 16-Byte-Salt) ein AES-256-GCM-Schlüssel abgeleitet. Jede Verschlüsselung verwendet zusätzlich einen zufälligen 12-Byte-Initialisierungsvektor. Das Verfahren schützt gespeicherte geschützte Gruppendaten und verschlüsselte Backups; es ersetzt keinen Schutz gegen ein kompromittiertes oder bereits entsperrtes Gerät.
+Die Verschlüsselung findet im Browser mit Web Crypto statt: Aus dem Passwort wird mit PBKDF2-HMAC-SHA-256 (für neue V2-Daten 600.000, für historische V1-Daten unverändert 250.000 Iterationen und zufälliges 16-Byte-Salt) ein AES-256-GCM-Schlüssel abgeleitet. Jede Verschlüsselung verwendet zusätzlich einen zufälligen 12-Byte-Initialisierungsvektor. Das Verfahren schützt gespeicherte geschützte Gruppendaten und verschlüsselte Backups; es ersetzt keinen Schutz gegen ein kompromittiertes oder bereits entsperrtes Gerät.
 
 ## Backups und Wiederherstellung
 
@@ -61,3 +61,14 @@ Du bzw. deine Schule verantwortet die Freigabe des gewählten Cloud-Speichers, d
 Office 365, OneDrive und iCloud werden nicht angebunden.
 
 Die Ko-fi-Einstellung wird als optionaler boolescher Wert in den vorhandenen, nach Demo und Produktivmodus getrennten Browserpräferenzen gespeichert. Ältere Einstellungen ohne diesen Wert behalten das bisherige Verhalten (Hinweise aktiv); ungültige Werte fallen auf diesen Standard zurück. Arbeitsstände und verschlüsselte Backups behalten ihr bestehendes Format. Erst das bewusste Öffnen des Ko-fi-Links führt zur externen Seite.
+
+
+### Sicherheitsausbau im Entwicklungsstand
+
+Neue Chiffrate haben einen expliziten Kryptografie-Umschlag und 128-Bit-GCM-Tag. Neue Namen und Bewertungsfelder sind zusätzlich an technische IDs und ihren Feldtyp gebunden. Beim erfolgreichen Entsperren werden historische Gruppenfelder schrittweise vorbereitet; gespeichert wird ein atomarer Schülerdatenbank-Snapshot. Neue Backups sind mit älteren App-Versionen nicht lesbar. Bestehende Passwörter werden nicht zurückgesetzt. Details: [Kompatibilität](compatibility-matrix.md), [Migration und Rollback](crypto-migration.md).
+
+Vor dem ersten entsprechenden Speichervorgang vorhandene Daten können als unveränderte technische Vorgängerkopie zusätzlich in IndexedDB erhalten bleiben. Diese Kopie hat denselben Schutz wie die ursprünglichen Bytes, enthält gegebenenfalls ungeschützte Altwerte und kann später gelöschte Datensätze enthalten. Ein fertiger Aufbewahrungs-/Löschassistent dafür fehlt noch; dies ist ein offener Freigabepunkt.
+
+Die KI-Exportvorschau enthält jetzt eine [lokale Datenschutzprüfung](privacy-preflight.md). Sie untersucht lesbare PDFs und gleicht verfügbare lokale Vergleichsbegriffe ab. Nicht durchführbare Prüfungen werden angezeigt. Dateien einschließlich Metadaten bleiben unverändert; nur ZIP-Dateipfade werden neutralisiert. Namen und Vergleichslisten werden durch die Prüfung nicht an externe Dienste gesendet. Eine automatische PDF-/EXIF-Bereinigung oder vollständige Anonymisierung findet nicht statt.
+
+Eine [rechtliche Einordnung mit amtlichen Quellen und Abrufgrenzen](security-legal-context.md) beschreibt Voraussetzungen externer KI-Verarbeitung. Verschlüsselung, lokale Verarbeitung und fachliche Bestätigung allein sind keine pauschale Datenschutz- oder schulrechtliche Freigabe.

@@ -1,0 +1,83 @@
+{
+  "password": "  Synthetisches Testpasswort Ä  ",
+  "database": {
+    "version": 1,
+    "groups": [
+      {
+        "id": "legacy-group",
+        "subject": "Testfach",
+        "className": "TEST",
+        "passwordVerifier": {
+          "ciphertext": "ccOOPQoo+DuXutaUCFbk230u8qiRD4n+Sq8mPO1IJm9BKg==",
+          "iv": "AgICAgICAgICAgIC",
+          "salt": "AQEBAQEBAQEBAQEBAQEBAQ=="
+        },
+        "students": [
+          {
+            "id": "legacy-student",
+            "alias": "TEST-01",
+            "encryptedName": {
+              "ciphertext": "NGuzWuqc/Vi1aAcfrEnmKYdTTBWN3ykZuHVN7aBXrBg3IMs=",
+              "iv": "BAQEBAQEBAQEBAQE",
+              "salt": "AwMDAwMDAwMDAwMDAwMDAw=="
+            },
+            "createdAt": "2025-01-01"
+          }
+        ],
+        "createdAt": "2025-01-01",
+        "updatedAt": "2025-01-01"
+      }
+    ],
+    "assessments": {
+      "legacy-work::legacy-student": {
+        "workspaceId": "legacy-work",
+        "studentId": "legacy-student",
+        "taskScores": {},
+        "encryptedTaskScores": {
+          "ciphertext": "ePcykw+0ebVgy4iNWLrUkfscXcvl+E03tLM=",
+          "iv": "BgYGBgYGBgYGBgYG",
+          "salt": "BQUFBQUFBQUFBQUFBQUFBQ=="
+        },
+        "teacherComment": "",
+        "encryptedTeacherComment": {
+          "ciphertext": "G9RLpd0weP9HhxxNB3bfD48cOdVXFFIyVKaEPnwR8MhAUD4K7QQiPg4=",
+          "iv": "CAgICAgICAgICAgI",
+          "salt": "BwcHBwcHBwcHBwcHBwcHBw=="
+        },
+        "encryptedParticipationStatus": {
+          "ciphertext": "KVQ/N0OnXuklfgjWSkFCTpMpZsoe5A==",
+          "iv": "CgoKCgoKCgoKCgoK",
+          "salt": "CQkJCQkJCQkJCQkJCQkJCQ=="
+        },
+        "encryptedAnswerSheetCode": {
+          "ciphertext": "Pgwo9cYbl56gmIkeWBFPq+OvTCIIW/eUimKeGE7n",
+          "iv": "DAwMDAwMDAwMDAwM",
+          "salt": "CwsLCwsLCwsLCwsLCwsLCw=="
+        },
+        "updatedAt": "2025-01-01",
+        "printedAt": null
+      }
+    },
+    "updatedAt": "2025-01-01"
+  },
+  "backupV1": {
+    "kind": "ewh-student-database-backup",
+    "version": 1,
+    "exportedAt": "2025-01-01",
+    "payload": {
+      "ciphertext": "PSpXo0Px4cjOD2zSRKvKFXSesNv7xH40aR6Z9M3cwDF+QcI3BPG6yVr9q6oJMTfixtpTeptD5bvIO6un0vS+UL2TWfGXXrqcAL6wuwSVW5oEwYPWiMBBekmNJBATN0jh4gaMVEIdVouhotkIyCJrTMGZkaP55djdAyDVtjd5tdHH50u4BdXkvRI8S6Flf8riVX5YroUp/2canDvXRudETFU3saLR7PWmPDcb1+QHi1Ca+0ey1g7mkAcER4igItDM/IV0szjXdjbblvxr0S07jkPFnKLxUnobpAQvc1uAGIkCIormghH1+LSYeh/k7vxj60d9aDIqAyWq754H4JpeXjJnwT2gghQin9Iu5MVjFE+3e1EOmTFpiZSP19boxFE52G6spXD7G0UJCt68/L6eP6HOKVxQ2TzSFaMGGlJtEL2jWUpBA8bRJgD3nS/6yKiucTHHmkcjd+hZCvfl7GpU9yzOUxPKFkla7mXYDtG7070uLMoQYQSZbx9cwgdA45/1fuMeEvfw3Fy9gvwc81eOx6KQNPTaMqugOUD/4soVszXoUAKQyPTYb9BPt34QXsf4KuoJr37e0v8T5MFV5W0au99tVoVeVGsExG/hzNYptfYyWhXw3WBEOfk8JiFSmL43octYgGDQo7BMAJtrt9/6gJcJkrOjjZZBDlfZSQN4tz/5WlSh9uhPDIg6R7OYY3y7HCuw4tlGX7f8rP06RccV/z0vPntAPPgnXSpd6kcPEqVEtlaAvJO6LufwCb5WpCFkLo2Jwk3+GIxY9GM7/zBHZtvH8Vu19LwTFjFHlbJwCQ8CO/OBJZHt3cPuZJHp7cdQK/bkulDbPUFp1vJTvVJJH5ax1tWmUoZcoD5FPmpoJt3zEIs6G9LgmIU3FbLeX4kr6ak1/iBr3/76GuElhAOCEd3KKGf+Y3cKHvzJY+JLUeGi97/snPghV7xnDH7w4jnAT5oXPut1LKdGTiaR/dDqiJyXzc5Hw2vOpI0jFBpjAG3S+GuzD7rrjSx2/Abfdj1nU0ZWU/cqM0sGM9Ewn5IjhADV5oUltFq6VM2XhaybsMCFrcidAPD/T8yhHnAOEaTDQo00vJFiSHoDTUoI/uR1lvsDwWKC9h1J4UGU+/2OA/T8Yqw+pwcrVPbmfoe3vhAi2RrDq0i7YpQp9HuWh2/8YGPWHTou4/zYcRkF5smptcdJcNw6ukfy/9MlBncs1q2ZsraRjyylrIJ77iDZHCJz5ljXrcTJQeDj4juv2tX3R++u5f2SpwUKmotA103fpOrMbQ4vVw4Nt1y8TV/MTeqniVyOCl/NsoLHlBsSkKKF0FuEZa2cERqJdqWSOItXwHbf/+vYzaCiXfbkQeKBAT+HQ4rpj1Ckuh5x8HDGVzJgJr0pbvmg5hX00gbYlGSPrlMc/eyKxphIp79zFNtwtpyW6NpSBp7tvPVBg617seDs3kiuGxRFzfHG84SlYyPUllaB9Spl4kaxzHD7n3uN3Bm+wKl6ESAeuWD6JkY0YzK9qpXL9/p1DGLNVLdOR28aOQZEfbhXbP/FKELvQPOBZluh9lI/sUTRR1prV5/ksN7InHnhpe3b1r44l63UwV6quIVeDKTR/8Z6EidJCXOCkrJYvVL4Osbv8lK7GwCcerqhOtbKHEdODwPI9rJgHks1hPBVinL76lDIoZ3W8anha9+/UhhVcSU4NPnl7Gr+h0E4PXBaaIp1e8ZfeCfdRp9r7twtAA==",
+      "iv": "Dg4ODg4ODg4ODg4O",
+      "salt": "DQ0NDQ0NDQ0NDQ0NDQ0NDQ=="
+    }
+  },
+  "backupV2": {
+    "kind": "ewh-student-database-backup",
+    "version": 2,
+    "exportedAt": "2025-01-01",
+    "payload": {
+      "ciphertext": "j6iwBKulZn3iz6NI031aIqySrZFZn0nqtBUI0Ta8LSlnn5DA6lBc/bFWsI2AO8v8YAtqmRnjB5pBjQWfxbunBZBtouLfgQwKFUVzsbOOQdW/1VOQCsi0ZS49dG2Gwa/Cy2lX7/QxhBGy++Lw7DOqO6qMO9O/YzgNx0Nt+BAAXDSJM7rAbFZezGnrjXRd7w0j2tuSdE5TLQyB1Ks3gn7ksFIT4zvaUDDFQWirFCIDOUewUzXrUNq/lRoKGVjCpLxoMPBrjvIlAtiuphk67kEbfkb463udRDFpAF58Xf3A6WAaNlMILs4MhCsajgI0Ie0YZnfCyEweG0ZpJnKaeKJoaOuw4e0AzuxL9TYZfA2sO2jV702GxriMEam10wXZV1oc8oMN/oxMsGic2mDNp3uj+A0qFzNx7ZixtNjCJNlSMCNaQcH0AfpwyCv06LIvfj6y+Cw5uLzewRh7ZvTtqvvfYODREx2nluvW9Q2V1OzzXiqoe/T9or/snWzFBvIUTn9sp4EDPAMJeRVJVe9GNMo06f5yFNQJvUWeIK1CPHL1HCQl0+U7TfiIU9AR7t/YO21tjRJKsM0AIa+w80ZEbc4TQiyDNRIC9AESy6wSbsbokIm6gnKHE/YaQwYp0XHInLalTdUD9208/Z/eUDcoogseh2Ndc5nJKkLyyffnDrTDKKc4jrOzbHg7ksfl7psaieiUvnx4ElBQVXKZT+1hMUrt/Ny8TeyxhBUcK7cDGHb/nxBlBPoOvCdTcxuCrVR2hBKmpfqrx2Vn+glCXYrqi4zmtFGJAlZchS10/JFjR2KNK9PB1tDC5MEM0wmxoe9Cb/dTRx06bdqytHUHdyuRvSTO891RncgsfpwrxaReYmL/Cfcdt8Z5px7ZS524sFlW5w8mKw55iFEL1DhAaUEgXCG4xE4e6vpXt6WwjIG/FYzEMaUlw4CO3ao7pn7vTKcjkg6Dhd0pCH0atryyPwHPkRWRKCHxNkTzjXZE8Ij9o3XEgRyzN9YtG9qTKJq6xET3yUlQsEWbT9Ja420gpM0DEDa+XGbAzsxgPsr6KyrqC8PP0tY4GbuJFvpPhIea4oyM+53eQNnrle4RstgUQHMzNAyeIXCl2WnF6iWFTPZ03yQFL/l6dGddTWliw+9Qus7rkIjLE4v+xvxx+J1o9ZaKL9uj/1GWze3OmrYXhTvMLcXpO8CWytjz+UX3Ib9A5NRC9W2PTThHxeYE3TRksq3fP4K5FZGJmFgR+IRA2+biF3FoEiUt4V/F4K0gdVJEEb8ldjGEu05EgNtPdE6WdGqlALOsoqpaDOckXi9fV/5YsOAZgnYSXVtMkob62DNOkZE8KOameLGkXGjRoRi39SUarOMpm6wt2jz2x3LZ6Nw0xljDKKKOh/02olN0wf9Dt2iqfJ2xL9d4EPTbk0fR2pcoKKufAkaVuo1Lo6r94T9bxnlsalyESBfFotTi1IFBDy/Ye6n9BLJlV2ZAmGl0C6UqJHufuh08hB4Xy4hZDfgF9ZHh/AxkbOs08qagNVJ0XsDcsV0wk8RxLpLlSSFEk8fDYjKHvWEzRc7O9TiSYaoCiHWMa8VEKC419dqvv+v0YGw43e7oGsbEV+i2OgIJV6oXbG76IhF+TOpGh9l/M+Zwo242RuSOHATV/L2bF9S6OoIgYun2HGq/5eiQZ3LYfAH7tYS93PyaZm2+6iL9zxvZKmqFQV3bjHlBwwVtAk5gUVYADWN7NId4vPvtDqgnwI8IBIVx1GlfJVfBNiRNpeXlEiAnwA==",
+      "iv": "EBAQEBAQEBAQEBAQ",
+      "salt": "Dw8PDw8PDw8PDw8PDw8PDw=="
+    }
+  }
+}

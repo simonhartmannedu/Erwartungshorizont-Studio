@@ -101,3 +101,43 @@ export const scanSubmissionPdf = async (file: File, examRef: string, workCodes: 
     await loading.destroy().catch(() => undefined);
   }
 };
+
+/** Inspection only: no metadata is removed and no PDF scripting is enabled. */
+export const inspectPdfPrivacy = async (file: File, localTerms: string[], signal: AbortSignal) => {
+  signal.throwIfAborted();
+  const { getDocument, GlobalWorkerOptions } = await import("pdfjs-dist");
+  GlobalWorkerOptions.workerSrc = workerUrl;
+  const loading = getDocument({ data: new Uint8Array(await file.arrayBuffer()), useSystemFonts: true, useWorkerFetch: false, BinaryDataFactory: LocalPdfBinaryDataFactory });
+  loading.onPassword = () => { void loading.destroy().catch(() => undefined); };
+  const abort = () => { void loading.destroy().catch(() => undefined); };
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    const pdf = await loading.promise;
+    if (!pdf.numPages || pdf.numPages > 1000) throw new Error("PDF-Prüfung auf 1.000 Seiten begrenzt.");
+    const metadata = await pdf.getMetadata();
+    const attachments = await pdf.getAttachments();
+    const fields = await pdf.getFieldObjects();
+    const actions = await pdf.getJSActions();
+    const info = metadata.info as Record<string, unknown>;
+    const hasMetadata = Boolean(metadata.metadata?.getRaw()) || ["Title", "Author", "Subject", "Keywords", "Creator", "Producer"].some((key) => Boolean(info[key]));
+    let annotations = 0, textPages = 0, identityMatches = 0;
+    const terms = localTerms.map((term) => term.normalize("NFKC").toLocaleLowerCase("de-DE")).filter((term) => term.length >= 3);
+    for (let number = 1; number <= pdf.numPages; number += 1) {
+      signal.throwIfAborted();
+      const page = await pdf.getPage(number);
+      try {
+        const content = await page.getTextContent();
+        const text = content.items.map((item) => "str" in item ? item.str : "").join(" ").normalize("NFKC").toLocaleLowerCase("de-DE");
+        if (text.trim()) textPages += 1;
+        if (terms.some((term) => text.includes(term))) identityMatches += 1;
+        annotations += (await page.getAnnotations()).length;
+      } finally { page.cleanup(); }
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+    return { pages: pdf.numPages, textPages, identityMatches, hasMetadata, embeddedFiles: (attachments instanceof Map ? attachments.size : Object.keys(attachments ?? {}).length),
+      formFields: (fields instanceof Map ? fields.size : Object.keys(fields ?? {}).length), annotations, hasScriptActions: Boolean(actions && (actions instanceof Map ? actions.size : Object.keys(actions).length)) };
+  } finally {
+    signal.removeEventListener("abort", abort);
+    await loading.destroy();
+  }
+};

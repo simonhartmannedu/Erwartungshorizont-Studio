@@ -3,7 +3,7 @@ import { generateSecurityToken } from "./securityTokens";
 
 export const ANSWER_SHEET_QR_PREFIX = "EWH-BOGENCHECK:";
 
-export const createAnswerSheetCode = () => generateSecurityToken(3, 4);
+export const createAnswerSheetCode = () => generateSecurityToken(4, 6);
 
 export const encodeAnswerSheetQrValue = (workCode: string) => `${ANSWER_SHEET_QR_PREFIX}${workCode}`;
 

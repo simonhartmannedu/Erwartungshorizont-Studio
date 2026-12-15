@@ -146,6 +146,9 @@ test("bestätigt vorhandene Korrekturen vor dem Einfügen und schützt ein inzwi
   await page.locator("#header-unlock-password").fill("demo");
   await page.getByRole("button", { name: "Entsperren", exact: true }).click();
   const scores = section.locator(".score-input:visible");
+  // Protected demo scores are now encrypted before the first save. Capture the
+  // actual values only after the asynchronous unlock has made them editable.
+  await expect(scores.first()).toBeEnabled();
   const before = await scores.evaluateAll((nodes) => nodes.map((node) => (node as HTMLInputElement).value));
   await plus.click(); await page.getByRole("button", { name: "Leere Unteraufgabe", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Für die neue Unteraufgabe fehlen");

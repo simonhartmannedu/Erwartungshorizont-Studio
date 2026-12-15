@@ -1,3 +1,4 @@
+import { hasSupportedCryptoMetadata } from "../../utils/crypto";
 import * as v from "valibot";
 import { CorrectionReview, DraftBundle, ExpectationArchiveEntry, StudentDatabase } from "../../types";
 
@@ -10,11 +11,7 @@ const correctionReviewSchema = v.object({
 export const isValidCorrectionReviewShape = (value: unknown): value is CorrectionReview =>
   v.safeParse(correctionReviewSchema, value).success;
 
-const encryptedTextSchema = v.object({
-  ciphertext: v.string(),
-  iv: v.string(),
-  salt: v.string(),
-});
+const encryptedTextSchema = v.custom(hasSupportedCryptoMetadata);
 
 const examSchema = v.object({
   id: v.string(),

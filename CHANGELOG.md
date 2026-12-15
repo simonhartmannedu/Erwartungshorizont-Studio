@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht – Sicherheitsausbau
+
+- Lerngruppenauswahl zusätzlich als zugängliches Dropdown in der Navigation; bisherige automatische Sperre beim Gruppenwechsel bleibt aktiv.
+- Crypto V2: AES-256-GCM, PBKDF2-SHA-256 mit 600.000 Iterationen, explizite Formatparameter und kontextgebundene AAD. Historische V1-Passwörter und Chiffrate bleiben lesbar.
+- Prüfung aller Namen/Bewertungsfelder vor Sitzungsfreigabe; Vorbereitung historischer Gruppen beim Entsperren, verifizierte Verschlüsselungen und atomarer SQLite-Snapshot mit Revisionsvergleich.
+- Interne SQLite-Arbeitskopie verhindert die Übernahme fehlgeschlagener Schreibvorgänge in spätere Speicherungen. Eine unveränderte technische Vorgängerkopie unterstützt die Wiederherstellung; Aufbewahrungs-/Löschoberfläche noch offen.
+- Kurzlebige Krypto-Schreib-/Lesebatches und sitzungsgebundene Namensauflösung vermeiden wiederholte Ableitungen. Leere Kommentare/Punktelisten bleiben nach erneutem Entsperren leer.
+- Neue QR-Arbeitscodes mit 120 Bit Zufall; historische Kennungen bleiben bestehen.
+- Lokale PDF-Datenschutzprüfung vor KI-ZIP-Export mit sichtbaren Hinweisen auf Metadaten, Texttreffer und nicht durchgeführte Prüfungen. Keine automatische Schwärzung, Metadatenbereinigung oder externe Verbindung.
+- Neue Backups binden relevante Headerdaten kryptografisch und aktualisieren beim Export inneren Bewertungsschutz. Ältere Anwendungen können neue Chiffrate/Backups nicht lesen.
+- Begrenzte lokale Ressourcen-CSP; strikte Script-CSP, Envelope Encryption, vollständig atomare Wiederherstellung und Offline-Neustart bleiben offen. Vollständige Bewertung im Sicherheitsbericht.
+
 Dieses Projekt verwendet [Semantic Versioning](https://semver.org/).
 
 ## Unveröffentlicht

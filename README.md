@@ -134,3 +134,15 @@ Teile der Entwicklung erfolgen AI-unterstützt. Änderungen werden vor der Verö
 Der Community-Kern ist unter [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`) lizenziert. Er bleibt lokal und ohne Cloud nutzbar. Hinweise zu Drittmaterial stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Sicherheitslücken bitte gemäß [SECURITY.md](SECURITY.md) vertraulich melden. Hinweise für Beiträge enthält [CONTRIBUTING.md](CONTRIBUTING.md).
+
+
+### Sicherheitsausbau (lokaler Entwicklungsstand, noch nicht veröffentlicht)
+
+Neue Verschlüsselungen verwenden Crypto V2 mit 600.000 PBKDF2-SHA-256-Iterationen und kontextgebundener AES-GCM-Authentifizierung. Historische Chiffrate und Backups werden weiter gelesen; neue Backups benötigen die neue App. Die Lerngruppenauswahl ist zusätzlich als Dropdown in der Navigation erreichbar. Der KI-Dateiexport erhält eine lokale Datenschutzprüfung mit ausdrücklich angezeigten Grenzen.
+
+- [Sicherheitsarchitektur](docs/security-architecture.md) und [Bedrohungsmodell](docs/threat-model.md)
+- [Kompatibilitätsmatrix](docs/compatibility-matrix.md) und [Migration/Rollback](docs/crypto-migration.md)
+- [Privacy Preflight](docs/privacy-preflight.md) und [Testnachweise](docs/security-testing.md)
+- [Ergebnisbericht und offene Maßnahmen](docs/security-upgrade-report.md), [Anforderungsbewertung](docs/security-requirements.md)
+
+Der vollständige Master-Prompt ist noch nicht erfüllt. Insbesondere Envelope Encryption, vollständiger Offline-Neustart, domänenübergreifend atomarer Restore, sichere Aufbewahrung/Löschung der technischen Vorgängerkopie und ein vollständiger Legacy-Rollback bleiben offen. Keine vollständige Vorwärtskompatibilität und keine Freigabe für beliebige externe KI-Dienste.

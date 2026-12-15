@@ -1,5 +1,14 @@
 const assert = require("node:assert/strict");
 
+// Independent implementation of the historical format for compatibility tests.
+const { pbkdf2Sync, randomBytes, createCipheriv } = require("node:crypto");
+const encryptLegacyText = async (text, password) => {
+  const salt = randomBytes(16), iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", pbkdf2Sync(password, salt, 250000, 32, "sha256"), iv);
+  const ciphertext = Buffer.concat([cipher.update(text, "utf8"), cipher.final(), cipher.getAuthTag()]);
+  return { ciphertext: ciphertext.toString("base64"), salt: salt.toString("base64"), iv: iv.toString("base64") };
+};
+
 const localStorageState = new Map();
 
 global.window = {
@@ -20,7 +29,7 @@ global.window = {
 const { sampleExam } = require("../.regression-dist/src/data/sampleExam.js");
 const { buildArchiveEntryFromExam, createEditableExamFromArchive } = require("../.regression-dist/src/utils/archive.js");
 const { calculateExamSummary } = require("../.regression-dist/src/utils/calculations.js");
-const { createPasswordVerifier, decryptText, encryptText, verifyPassword } = require(
+const { studentNameContext, createPasswordVerifier, decryptText, encryptText, verifyPassword } = require(
   "../.regression-dist/src/utils/crypto.js",
 );
 const { cloneExam, withExamMeta } = require("../.regression-dist/src/utils/exam.js");
@@ -47,7 +56,7 @@ const createStudentDatabase = async () => {
   const password = "Classroom-Secret-42";
   const groupId = "group-1";
   const studentId = "student-1";
-  const encryptedName = await encryptText("Doe, Jane", password);
+  const encryptedName = await encryptText("Doe, Jane", password, studentNameContext(groupId, studentId));
 
   return {
     password,
@@ -145,7 +154,7 @@ const testGroupUnlockAndDecrypt = async () => {
 
   assert.equal(await verifyPassword(group.passwordVerifier, group.id, password), true);
   assert.equal(await verifyPassword(group.passwordVerifier, group.id, "wrong-pass"), false);
-  assert.equal(await decryptText(student.encryptedName, password), "Doe, Jane");
+  assert.equal(await decryptText(student.encryptedName, password, studentNameContext(group.id, student.id)), "Doe, Jane");
 };
 
 const testEncryptedBackupRoundTrip = async () => {
@@ -159,7 +168,7 @@ const testEncryptedBackupRoundTrip = async () => {
     kind: "ewh-student-database-backup",
     version: 1,
     exportedAt: "2026-03-03T12:00:00.000Z",
-    payload: await encryptText(JSON.stringify(database), "Backup-Secret-99"),
+    payload: await encryptLegacyText(JSON.stringify(database), "Backup-Secret-99"),
   };
   assert.deepEqual(
     await parseStudentDatabaseBackup(legacyBackup, "Backup-Secret-99"),
@@ -169,7 +178,7 @@ const testEncryptedBackupRoundTrip = async () => {
 
   const futureSchemaBackup = {
     ...backup,
-    payload: await encryptText(JSON.stringify({ schemaVersion: 99, payload: database }), "Backup-Secret-99"),
+    payload: await encryptText(JSON.stringify({ schemaVersion: 99, payload: database }), "Backup-Secret-99", ["backup", backup.kind, backup.version, backup.exportedAt]),
   };
   await assert.rejects(
     () => parseStudentDatabaseBackup(futureSchemaBackup, "Backup-Secret-99"),
@@ -337,7 +346,7 @@ const testProtectedScoresSurviveLockAndLockedSave = async () => {
   const groupId = database.groups[0].id;
   const studentId = "student-1";
   const assessmentKey = studentId;
-  const oldEncryptedTaskScores = await encryptText(JSON.stringify({ taskA: 3 }), password);
+  const oldEncryptedTaskScores = await encryptLegacyText(JSON.stringify({ taskA: 3 }), password);
   const databaseWithLatestPlainScores = {
     ...database,
     assessments: {

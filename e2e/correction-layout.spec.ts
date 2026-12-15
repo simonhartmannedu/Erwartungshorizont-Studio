@@ -35,6 +35,8 @@ test("behält Punkte und Enter-Navigation beim Wechsel zwischen Karten und Tabel
   await page.getByRole("button", { name: "Entsperren", exact: true }).click();
 
   const scores = page.locator(".score-input:visible");
+  await expect(page.locator(".app-navigation-security-button")).toHaveAttribute("aria-label", "Klasse sperren");
+  await expect(scores.first()).toBeEnabled();
   await page.setViewportSize({ width: 1280, height: 900 });
   await scores.first().fill("2,5");
   await scores.first().press("Enter");

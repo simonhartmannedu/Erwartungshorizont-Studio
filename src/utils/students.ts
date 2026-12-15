@@ -1,6 +1,6 @@
 import { CorrectionReview, DraftWorkspace, Exam, SelectedStudentContext, StudentAssessment, StudentDatabase, StudentGroup, StudentParticipationStatus, StudentRecord } from "../types";
 import { clamp } from "./format";
-import { createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./crypto";
+import { assessmentContext, studentNameContext, createDecryptionBatch, createEncryptionBatch, createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./crypto";
 import { reviewAfterScoreChange } from "./correctionReview";
 import { isValidCorrectionReviewShape } from "../infrastructure/validation/persistedData";
 
@@ -435,11 +435,12 @@ export const copyStudentGroupForSubject = async (
   const copy = createStudentGroup(subject.trim(), source.className);
   copy.passwordVerifier = await createPasswordVerifier(copy.id, targetPassword);
   for (const student of source.students) {
-    const fullName = await decryptText(student.encryptedName, sourcePassword);
+    const fullName = await decryptText(student.encryptedName, sourcePassword, studentNameContext(source.id, student.id));
+    const studentId = crypto.randomUUID();
     copy.students.push({
-      id: crypto.randomUUID(),
+      id: studentId,
       alias: student.alias,
-      encryptedName: await encryptText(fullName, targetPassword),
+      encryptedName: await encryptText(fullName, targetPassword, studentNameContext(copy.id, studentId)),
       createdAt: new Date().toISOString(),
     });
   }
@@ -679,45 +680,29 @@ export const encryptAndScrubSensitiveAssessmentsForGroups = async (
 
   let didChange = false;
 
+  const batches = new Map<string, ReturnType<typeof createEncryptionBatch>>();
   const nextEntries = await Promise.all(
     Object.entries(database.assessments).map(async ([assessmentKey, assessment]) => {
       const groupId = getStudentGroupIdByStudentId(database, assessment.studentId);
       if (!groupId || !targetIds.has(groupId)) return [assessmentKey, assessment] as const;
 
-      const password = passwordByGroupId[groupId]?.trim();
+      const password = passwordByGroupId[groupId];
       if (!password) return [assessmentKey, assessment] as const;
 
-      const hasTaskScores = Object.keys(assessment.taskScores).length > 0;
-      const encryptedTaskScores = hasTaskScores
-        ? await encryptText(JSON.stringify(assessment.taskScores), password)
-        : assessment.encryptedTaskScores ?? null;
-      const encryptedTeacherComment = assessment.teacherComment
-        ? await encryptText(assessment.teacherComment, password)
-        : assessment.encryptedTeacherComment ?? null;
-      const encryptedSignatureDataUrl = assessment.signatureDataUrl
-        ? await encryptText(assessment.signatureDataUrl, password)
-        : assessment.encryptedSignatureDataUrl ?? null;
-      const encryptedParticipationStatus = await encryptText(assessment.participationStatus ?? "present", password);
-      const encryptedAnswerSheetCode = assessment.answerSheetCode
-        ? await encryptText(assessment.answerSheetCode, password)
-        : assessment.encryptedAnswerSheetCode ?? null;
-      const encryptedCorrectionReview = assessment.correctionReview
-        ? await encryptText(JSON.stringify(assessment.correctionReview), password)
-        : assessment.encryptedCorrectionReview ?? null;
+      let batch = batches.get(groupId!);
+      if (!batch) { batch = createEncryptionBatch(password); batches.set(groupId!, batch); }
+      const encryptField = await batch;
 
-      if (
-        !hasTaskScores &&
-        !assessment.teacherComment &&
-        !assessment.signatureDataUrl &&
-        encryptedTaskScores === (assessment.encryptedTaskScores ?? null) &&
-        encryptedTeacherComment === (assessment.encryptedTeacherComment ?? null) &&
-        encryptedSignatureDataUrl === (assessment.encryptedSignatureDataUrl ?? null)
-        && encryptedParticipationStatus === (assessment.encryptedParticipationStatus ?? null)
-        && encryptedAnswerSheetCode === (assessment.encryptedAnswerSheetCode ?? null)
-        && encryptedCorrectionReview === (assessment.encryptedCorrectionReview ?? null)
-      ) {
-        return [assessmentKey, assessment] as const;
-      }
+      const encryptedTaskScores = await encryptField(JSON.stringify(assessment.taskScores), assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "taskScores"));
+      const encryptedTeacherComment = await encryptField(assessment.teacherComment, assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "teacherComment"));
+      const encryptedSignatureDataUrl = assessment.signatureDataUrl
+        ? await encryptField(assessment.signatureDataUrl, assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "signatureDataUrl"))
+        : null;
+      const encryptedParticipationStatus = await encryptField(assessment.participationStatus ?? "present", assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "participationStatus"));
+      const encryptedAnswerSheetCode = await encryptField(assessment.answerSheetCode ?? "", assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "answerSheetCode"));
+      const encryptedCorrectionReview = assessment.correctionReview
+        ? await encryptField(JSON.stringify(assessment.correctionReview), assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "correctionReview"))
+        : null;
 
       didChange = true;
       return [
@@ -756,6 +741,7 @@ export const hydrateSensitiveAssessmentsForGroup = async (
 
   const targetStudentIds = new Set(group.students.map((student) => student.id));
   let didChange = false;
+  const decryptField = createDecryptionBatch(password);
 
   const nextEntries = await Promise.all(
     Object.entries(database.assessments).map(async ([assessmentKey, assessment]) => {
@@ -769,33 +755,39 @@ export const hydrateSensitiveAssessmentsForGroup = async (
       let correctionReview = assessment.correctionReview;
 
       if (Object.keys(taskScores).length === 0 && assessment.encryptedTaskScores) {
-        const parsedTaskScores = JSON.parse(await decryptText(assessment.encryptedTaskScores, password)) as Record<string, number>;
+        const parsedTaskScores = JSON.parse(await decryptField(assessment.encryptedTaskScores, assessmentContext(groupId, assessment.studentId, assessment.workspaceId, "taskScores"))) as Record<string, number>;
+        if (!parsedTaskScores || typeof parsedTaskScores !== "object" || Array.isArray(parsedTaskScores) ||
+          Object.entries(parsedTaskScores).some(([key, score]) => ["__proto__", "constructor", "prototype"].includes(key) || typeof score !== "number" || !Number.isFinite(score) || score < 0)) {
+          throw new Error("Ungültige verschlüsselte Aufgabenpunkte.");
+        }
         taskScores = parsedTaskScores;
         didChange = true;
       }
 
       if (!teacherComment && assessment.encryptedTeacherComment) {
-        teacherComment = await decryptText(assessment.encryptedTeacherComment, password);
+        teacherComment = await decryptField(assessment.encryptedTeacherComment, assessmentContext(groupId, assessment.studentId, assessment.workspaceId, "teacherComment"));
         didChange = true;
       }
 
       if (!signatureDataUrl && assessment.encryptedSignatureDataUrl) {
-        signatureDataUrl = await decryptText(assessment.encryptedSignatureDataUrl, password);
+        signatureDataUrl = await decryptField(assessment.encryptedSignatureDataUrl, assessmentContext(groupId, assessment.studentId, assessment.workspaceId, "signatureDataUrl"));
         didChange = true;
       }
 
       if (assessment.encryptedParticipationStatus) {
-        participationStatus = await decryptText(assessment.encryptedParticipationStatus, password) as StudentParticipationStatus;
+        const status = await decryptField(assessment.encryptedParticipationStatus, assessmentContext(groupId, assessment.studentId, assessment.workspaceId, "participationStatus"));
+        if (!["present", "absent", "excused", "makeup"].includes(status)) throw new Error("Ungültiger verschlüsselter Teilnahmestatus.");
+        participationStatus = status as StudentParticipationStatus;
         didChange = true;
       }
 
       if (!answerSheetCode && assessment.encryptedAnswerSheetCode) {
-        answerSheetCode = await decryptText(assessment.encryptedAnswerSheetCode, password);
+        answerSheetCode = await decryptField(assessment.encryptedAnswerSheetCode, assessmentContext(groupId, assessment.studentId, assessment.workspaceId, "answerSheetCode"));
         didChange = true;
       }
 
       if (!correctionReview && assessment.encryptedCorrectionReview) {
-        const parsed: unknown = JSON.parse(await decryptText(assessment.encryptedCorrectionReview, password));
+        const parsed: unknown = JSON.parse(await decryptField(assessment.encryptedCorrectionReview, assessmentContext(groupId, assessment.studentId, assessment.workspaceId, "correctionReview")));
         if (!isValidCorrectionReviewShape(parsed)) throw new Error("Ungültige Daten der Abschlussprüfung");
         correctionReview = parsed;
         didChange = true;
@@ -832,6 +824,7 @@ export const serializeStudentDatabaseForStorage = async (
     });
   });
 
+  const batches = new Map<string, ReturnType<typeof createEncryptionBatch>>();
   const nextEntries = await Promise.all(
     Object.entries(database.assessments).map(async ([assessmentKey, assessment]) => {
       const groupId = studentToGroupId.get(assessment.studentId) ?? null;
@@ -844,6 +837,10 @@ export const serializeStudentDatabaseForStorage = async (
       const unlockedPassword = getUnlockedPassword(group.id);
       if (!unlockedPassword) {
         if (!assessment.encryptedTaskScores && !assessment.encryptedTeacherComment && !assessment.encryptedSignatureDataUrl && !assessment.encryptedParticipationStatus && !assessment.encryptedAnswerSheetCode && !assessment.encryptedCorrectionReview) {
+          if (Object.keys(assessment.taskScores).length || assessment.teacherComment || assessment.signatureDataUrl || assessment.answerSheetCode || assessment.correctionReview ||
+            (assessment.participationStatus ?? "present") !== "present") {
+            throw new Error("Geschützte Klartextbewertungen benötigen vor dem Speichern eine entsperrte Lerngruppe. Die bisherigen Speicherdaten bleiben erhalten.");
+          }
           return [assessmentKey, assessment] as const;
         }
 
@@ -861,22 +858,20 @@ export const serializeStudentDatabaseForStorage = async (
         ] as const;
       }
 
-      const encryptedTaskScores = Object.keys(assessment.taskScores).length > 0
-        ? await encryptText(JSON.stringify(assessment.taskScores), unlockedPassword)
-        : assessment.encryptedTaskScores ?? null;
-      const encryptedTeacherComment = assessment.teacherComment
-        ? await encryptText(assessment.teacherComment, unlockedPassword)
-        : assessment.encryptedTeacherComment ?? null;
+      let batch = batches.get(groupId!);
+      if (!batch) { batch = createEncryptionBatch(unlockedPassword); batches.set(groupId!, batch); }
+      const encryptField = await batch;
+
+      const encryptedTaskScores = await encryptField(JSON.stringify(assessment.taskScores), assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "taskScores"));
+      const encryptedTeacherComment = await encryptField(assessment.teacherComment, assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "teacherComment"));
       const encryptedSignatureDataUrl = assessment.signatureDataUrl
-        ? await encryptText(assessment.signatureDataUrl, unlockedPassword)
-        : assessment.encryptedSignatureDataUrl ?? null;
-      const encryptedParticipationStatus = await encryptText(assessment.participationStatus ?? "present", unlockedPassword);
-      const encryptedAnswerSheetCode = assessment.answerSheetCode
-        ? await encryptText(assessment.answerSheetCode, unlockedPassword)
-        : assessment.encryptedAnswerSheetCode ?? null;
+        ? await encryptField(assessment.signatureDataUrl, assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "signatureDataUrl"))
+        : null;
+      const encryptedParticipationStatus = await encryptField(assessment.participationStatus ?? "present", assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "participationStatus"));
+      const encryptedAnswerSheetCode = await encryptField(assessment.answerSheetCode ?? "", assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "answerSheetCode"));
       const encryptedCorrectionReview = assessment.correctionReview
-        ? await encryptText(JSON.stringify(assessment.correctionReview), unlockedPassword)
-        : assessment.encryptedCorrectionReview ?? null;
+        ? await encryptField(JSON.stringify(assessment.correctionReview), assessmentContext(groupId!, assessment.studentId, assessment.workspaceId, "correctionReview"))
+        : null;
 
       return [
         assessmentKey,

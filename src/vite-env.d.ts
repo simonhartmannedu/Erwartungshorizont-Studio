@@ -14,6 +14,7 @@ declare module "sql.js" {
     run(sql: string, params?: unknown[]): void;
     prepare(sql: string): SqlJsStatement;
     export(): Uint8Array;
+    close(): void;
   }
 
   export interface SqlJsStatic {

@@ -1,0 +1,13 @@
+# Lokale Datenschutzprüfung vor KI-Export
+
+Die Exportvorschau prüft ausgewählte Dateien lokal mit der vorhandenen PDF.js-Installation. Es wird kein Prüf- oder KI-Dienst kontaktiert. Lokale Namen aus dem entsperrten Gruppen-Kontext sowie verfügbare Lehrkraft-/Kursangaben dienen ausschließlich als Vergleichsbegriffe. Die Vergleichsliste und konkrete Trefferbegriffe werden nicht in das KI-Paket oder einen gespeicherten Prüfbericht geschrieben.
+
+Bei lesbaren PDFs werden Dokumenteigenschaften/XMP, eingebettete Dateien, Formulardaten, Annotationen und dokumentweite Skriptaktionen auf ihr Vorhandensein geprüft. Auslesbare Seitentexte werden auf lokale Vergleichsbegriffe untersucht. Die PDF-Verarbeitung führt keine Skriptaktionen aus. Pro Datei zeigt die Vorschau Hinweise, erkannte Risiken und die Anzahl der Seiten mit auslesbarem Text. Nicht lesbare oder geschützte PDFs und Bildmetadaten werden ausdrücklich als nicht geprüft bezeichnet. Die vorhandenen Dateigrößen- und Seitenlimits bleiben bestehen.
+
+Entfernt werden weiterhin nur Originaldateinamen aus den ZIP-Pfaden. Die PDF-/Bilddateien selbst bleiben unverändert. Vorhandene Metadaten, Anhänge oder Kommentare werden **nicht** als bereinigt ausgegeben. Ein fehlender Treffer ist keine Anonymitätsbescheinigung. Kein OCR-/Handschriftnachweis, keine Erkennung unbekannter Namen, keine vollständige semantische Prüfung, keine Garantie über versteckte Informationen. Die Prüfung kontrolliert nicht die Zulässigkeit eines externen KI-Dienstes.
+
+Der Export ist bis zum Ende der lokalen Prüfung und der bewussten Prüfung der Unterlagen gesperrt. Auswahl-/Kontextänderungen verwerfen das Prüfergebnis. Verlassen/Sperren verwirft den QR-Austausch; laufende Prüfungen werden abgebrochen. Schon gestartete Downloads und separat geöffnete Vorschaufenster bleiben in der Verantwortung der Lehrkraft.
+
+Der optionale rasterbasierte bereinigte PDF-Neuexport ist nicht implementiert: Ohne gesonderte Prüfung von Auflösung, Seitenreihenfolge, Fachgrafiken, QR-Erkennung und Barrierefreiheit wäre die Gefahr fachlicher Veränderungen nicht hinreichend beherrscht. Eine spätere Umsetzung muss das Original erhalten und beide Fassungen vergleichbar anzeigen.
+
+Die technische Bezeichnung ist pseudonymisiert. Der Ablauf bleibt getrennt: digitales Bewertungswerkzeug → lokale Exportvorbereitung → ausdrücklich selbst gewählte externe Verarbeitung → Vorschlagsimport → eigenverantwortliche fachliche Bewertung. KI-Punkte sind weiterhin Vorschläge; bestehende Punkte werden nur nach ausdrücklicher Bestätigung ersetzt. Endgültige fachliche Bestätigung bleibt eine gesonderte Handlung.

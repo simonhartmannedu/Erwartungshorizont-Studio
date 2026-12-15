@@ -181,6 +181,12 @@ export interface EncryptedText {
   ciphertext: string;
   iv: string;
   salt: string;
+  cryptoVersion?: 2;
+  algorithm?: "AES-256-GCM";
+  kdf?: "PBKDF2-HMAC-SHA-256";
+  iterations?: number;
+  tagLength?: 128;
+  aadVersion?: 1;
 }
 
 export interface StudentRecord {

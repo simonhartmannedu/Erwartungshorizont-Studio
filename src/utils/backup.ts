@@ -1,4 +1,4 @@
-import { decryptText, encryptText } from "./crypto";
+import { decryptText, encryptText, hasSupportedCryptoMetadata, type CryptoContext } from "./crypto";
 import { DraftBundle, ExpectationArchiveEntry, StudentDatabase } from "../types";
 import { isStudentDatabase } from "./studentDatabase";
 import { parseArchiveEntries, parseDraftBundle } from "./storage";
@@ -124,10 +124,11 @@ const decryptBackupPayload = async (
   payload: Awaited<ReturnType<typeof encryptText>>,
   passphrase: string,
   version: 1 | 2,
+  context: CryptoContext,
 ) => {
   let decrypted: string;
   try {
-    decrypted = await decryptText(payload, passphrase);
+    decrypted = await decryptText(payload, passphrase, context);
   } catch {
     throw new BackupValidationError(
       "BACKUP_DECRYPT_FAILED",
@@ -146,7 +147,7 @@ export const isEncryptedStudentDatabaseBackup = (value: unknown): value is Encry
   isPlainObject(value.payload) &&
   typeof value.payload.ciphertext === "string" &&
   typeof value.payload.iv === "string" &&
-  typeof value.payload.salt === "string";
+  typeof value.payload.salt === "string" && hasSupportedCryptoMetadata(value.payload);
 
 export const isEncryptedAppBackup = (value: unknown): value is EncryptedAppBackup =>
   isPlainObject(value) &&
@@ -156,7 +157,7 @@ export const isEncryptedAppBackup = (value: unknown): value is EncryptedAppBacku
   isPlainObject(value.payload) &&
   typeof value.payload.ciphertext === "string" &&
   typeof value.payload.iv === "string" &&
-  typeof value.payload.salt === "string";
+  typeof value.payload.salt === "string" && hasSupportedCryptoMetadata(value.payload);
 
 export const isEncryptedSchoolYearWorkspaceArchive = (
   value: unknown,
@@ -169,7 +170,7 @@ export const isEncryptedSchoolYearWorkspaceArchive = (
   isPlainObject(value.payload) &&
   typeof value.payload.ciphertext === "string" &&
   typeof value.payload.iv === "string" &&
-  typeof value.payload.salt === "string";
+  typeof value.payload.salt === "string" && hasSupportedCryptoMetadata(value.payload);
 
 export const createEncryptedStudentDatabaseBackup = async (
   database: StudentDatabase,
@@ -179,7 +180,7 @@ export const createEncryptedStudentDatabaseBackup = async (
   kind: "ewh-student-database-backup",
   version: CURRENT_BACKUP_FORMAT_VERSION,
   exportedAt,
-  payload: await encryptText(JSON.stringify(createStoredApplicationData(database, exportedAt)), passphrase),
+  payload: await encryptText(JSON.stringify(createStoredApplicationData(database, exportedAt)), passphrase, ["backup", "ewh-student-database-backup", CURRENT_BACKUP_FORMAT_VERSION, exportedAt]),
 });
 
 export const createEncryptedAppBackup = async (
@@ -190,7 +191,7 @@ export const createEncryptedAppBackup = async (
   kind: "ewh-app-backup",
   version: CURRENT_BACKUP_FORMAT_VERSION,
   exportedAt,
-  payload: await encryptText(JSON.stringify(createStoredApplicationData(payload, exportedAt)), passphrase),
+  payload: await encryptText(JSON.stringify(createStoredApplicationData(payload, exportedAt)), passphrase, ["backup", "ewh-app-backup", CURRENT_BACKUP_FORMAT_VERSION, exportedAt]),
 });
 
 export const createEncryptedSchoolYearWorkspaceArchive = async (
@@ -203,7 +204,7 @@ export const createEncryptedSchoolYearWorkspaceArchive = async (
   version: CURRENT_BACKUP_FORMAT_VERSION,
   exportedAt,
   schoolYear,
-  payload: await encryptText(JSON.stringify(createStoredApplicationData(payload, exportedAt)), passphrase),
+  payload: await encryptText(JSON.stringify(createStoredApplicationData(payload, exportedAt)), passphrase, ["backup", "ewh-schoolyear-workspace-archive", CURRENT_BACKUP_FORMAT_VERSION, exportedAt, schoolYear]),
 });
 
 export const buildStudentDatabaseBackupFilename = (exportedAt: string) => {
@@ -312,7 +313,7 @@ export const parseStudentDatabaseBackup = async (
     throw new BackupValidationError("BACKUP_ENVELOPE_INVALID", "Die Sicherungsdatei ist ungültig.");
   }
 
-  const parsed = await decryptBackupPayload(value.payload, passphrase, value.version);
+  const parsed = await decryptBackupPayload(value.payload, passphrase, value.version, ["backup", value.kind, value.version, value.exportedAt]);
 
   if (!isStudentDatabase(parsed)) {
     throw new BackupValidationError(
@@ -332,7 +333,7 @@ export const parseAppBackup = async (
     throw new BackupValidationError("BACKUP_ENVELOPE_INVALID", "Die Sicherungsdatei ist ungültig.");
   }
 
-  const parsed = await decryptBackupPayload(value.payload, passphrase, value.version);
+  const parsed = await decryptBackupPayload(value.payload, passphrase, value.version, ["backup", value.kind, value.version, value.exportedAt]);
 
   if (!isPlainObject(parsed)) {
     throw new BackupValidationError(
@@ -388,7 +389,7 @@ export const parseSchoolYearWorkspaceArchive = async (
     throw new BackupValidationError("BACKUP_ENVELOPE_INVALID", "Die Schuljahr-Archivdatei ist ungültig.");
   }
 
-  const parsed = await decryptBackupPayload(value.payload, passphrase, value.version);
+  const parsed = await decryptBackupPayload(value.payload, passphrase, value.version, ["backup", value.kind, value.version, value.exportedAt, value.schoolYear]);
 
   if (!isPlainObject(parsed)) {
     throw new BackupValidationError(

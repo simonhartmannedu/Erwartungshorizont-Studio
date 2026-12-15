@@ -1,3 +1,4 @@
+import { prepareUnlockedGroupCryptoUpgrade } from "./utils/cryptoMigration";
 import { KeyboardEvent, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppNavigation, getTabButtonId, getTabPanelId, getVisibleTabs, type AppTabId as TabId } from "./app/AppNavigation";
 import { AppHeader, type GlobalSearchResult } from "./app/AppHeader";
@@ -21,6 +22,7 @@ import {
   Section,
   StudentDatabase,
   StudentAssessment,
+  StudentRecord,
   StudentParticipationStatus,
   Task,
   ClassOverviewData,
@@ -88,7 +90,7 @@ import {
   scaleSectionTasksToTotal,
 } from "./utils/writing";
 import { formatDateTime, formatNumber } from "./utils/format";
-import { createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./utils/crypto";
+import { createDecryptionBatch, createEncryptionBatch, studentNameContext, createPasswordVerifier, decryptText, encryptText, verifyPassword } from "./utils/crypto";
 import { createDefaultGradeScale, gradeLabelToNumericValue } from "./utils/grades";
 import { createGradeScaleGeneratorSettings, getEffectiveGradeBands } from "./utils/gradeScaleGenerator";
 import { createEmptyStudentDatabase, isStudentDatabase } from "./utils/studentDatabase";
@@ -107,6 +109,7 @@ import {
   getStudentGroup,
   getStudentRecord,
   hydrateSensitiveAssessmentsForGroup,
+  serializeStudentDatabaseForStorage,
   encryptAndScrubSensitiveAssessmentsForGroups,
   markStudentPrinted,
   migrateLegacyStudentAbsences,
@@ -825,11 +828,12 @@ function App() {
   };
   const createDemoStudentDatabase = async (workspaces: DraftWorkspace[]): Promise<StudentDatabase> => {
     const passwordVerifier = await createPasswordVerifier(DEMO_GROUP_ID, DEMO_CLASS_PASSWORD);
+    const encryptDemoName = await createEncryptionBatch(DEMO_CLASS_PASSWORD);
     const students = await Promise.all(
       DEMO_STUDENT_NAMES.map(async (fullName, index) => ({
         id: `demo-student-${index + 1}`,
         alias: `Student ${index + 1}`,
-        encryptedName: await encryptText(fullName, DEMO_CLASS_PASSWORD),
+        encryptedName: await encryptDemoName(fullName, studentNameContext(DEMO_GROUP_ID, `demo-student-${index + 1}`)),
         createdAt: DEMO_TIMESTAMP,
       })),
     );
@@ -907,7 +911,7 @@ function App() {
       };
     }
 
-    return {
+    const database: StudentDatabase = {
       version: 1,
       groups: [
         {
@@ -924,6 +928,7 @@ function App() {
       assessments,
       updatedAt: DEMO_TIMESTAMP,
     };
+    return encryptAndScrubSensitiveAssessmentsForGroups(database, { [DEMO_GROUP_ID]: DEMO_CLASS_PASSWORD });
   };
 
   const getSectionBlockBounds = (sections: Section[], sectionId: string) => {
@@ -975,6 +980,8 @@ function App() {
   const [globalSearchStudentNames, setGlobalSearchStudentNames] = useState<Record<string, string>>({});
   const [sensitiveSearchSessionVersion, setSensitiveSearchSessionVersion] = useState(0);
   const searchNameResolutionVersionRef = useRef(0);
+  const nameCacheEpochRef = useRef(0);
+  const unlockedNameCacheRef = useRef(new Map<string, { cipher: StudentRecord["encryptedName"]; name: string }>());
   const unlockActivityAtRef = useRef<number>(Date.now());
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(() => loadLastBackupAt());
   const [lastBackupFailure, setLastBackupFailure] = useState(() => loadLastBackupFailure());
@@ -1121,9 +1128,23 @@ function App() {
   };
 
   const clearSensitiveGlobalSearch = () => {
+    nameCacheEpochRef.current += 1;
+    unlockedNameCacheRef.current.clear();
     searchNameResolutionVersionRef.current += 1;
     setGlobalSearchStudentNames({});
     setSensitiveSearchSessionVersion((current) => current + 1);
+  };
+
+  const decryptStudentNameForSession = async (student: StudentRecord, password: string, groupId: string) => {
+    const key = `${groupId}::${student.id}`;
+    const cached = unlockedNameCacheRef.current.get(key);
+    if (unlockedGroupPasswordsRef.current[groupId] === password && cached?.cipher === student.encryptedName) return cached.name;
+    const epoch = nameCacheEpochRef.current;
+    const name = await decryptText(student.encryptedName, password, studentNameContext(groupId, student.id));
+    if (epoch === nameCacheEpochRef.current && unlockedGroupPasswordsRef.current[groupId] === password) {
+      unlockedNameCacheRef.current.set(key, { cipher: student.encryptedName, name });
+    }
+    return name;
   };
 
   const lockUnlockedGroupsWithSnapshot = (
@@ -1140,13 +1161,20 @@ function App() {
 
     void (async () => {
       try {
-        const protectedDatabase = await encryptAndScrubSensitiveAssessmentsForGroups(
-          studentDatabaseRef.current,
-          passwordByGroupId,
-        );
-        setStudentDatabase(protectedDatabase);
-      } catch (error) {
-        console.error("Failed to encrypt assessments before locking", error);
+        const snapshot = studentDatabaseRef.current;
+        const protectedDatabase = await encryptAndScrubSensitiveAssessmentsForGroups(snapshot, passwordByGroupId);
+        setStudentDatabase((current) => {
+          const assessments = { ...current.assessments };
+          for (const [key, protectedAssessment] of Object.entries(protectedDatabase.assessments)) {
+            // Never replace edits in another group or a session unlocked in the meantime.
+            if (protectedAssessment !== snapshot.assessments[key] && current.assessments[key] === snapshot.assessments[key] &&
+              !lockedGroupIds.some((id) => unlockedGroupPasswordsRef.current[id] && current.groups.find((group) => group.id === id)?.students.some((student) => student.id === protectedAssessment.studentId))) {
+              assessments[key] = protectedAssessment;
+            }
+          }
+          return { ...current, assessments };
+        });
+      } catch {
         pushNotice(
           "danger",
           "Sperren nicht vollständig abgeschlossen",
@@ -1194,8 +1222,8 @@ function App() {
           setLoadedExamTemplates(module.examTemplates);
         }
       })
-      .catch((error) => {
-        console.error("Failed to load exam templates", error);
+      .catch(() => {
+        console.error("EWH_TEMPLATE_LOAD_FAILED");
         if (!cancelled) {
           pushNotice("danger", "Templates konnten nicht geladen werden");
         }
@@ -1275,7 +1303,7 @@ function App() {
         setStorageError(null);
         setStorageReady(true);
       } catch (error) {
-        console.error("SQLite storage initialization failed", error);
+        console.error("EWH_STORAGE_INIT_FAILED");
         if (cancelled) return;
         setStorageError({
           title: "Lokaler Speicher konnte nicht geöffnet werden",
@@ -1348,12 +1376,12 @@ function App() {
     void (async () => {
       const entries = await Promise.all(
         unlockedGroups.flatMap((group) => {
-          const password = unlockedGroupPasswordsRef.current[group.id]?.trim() ?? "";
+          const password = unlockedGroupPasswordsRef.current[group.id] ?? "";
           if (!password) return [];
 
           return group.students.map(async (student) => {
             try {
-              const fullName = await decryptText(student.encryptedName, password);
+              const fullName = await decryptStudentNameForSession(student, password, group.id);
               return [group.id, password, student.id, fullName] as const;
             } catch {
               return null;
@@ -1379,6 +1407,7 @@ function App() {
 
   useEffect(() => {
     const refreshUnlockActivity = () => {
+      if (Date.now() - unlockActivityAtRef.current >= UNLOCK_SESSION_TIMEOUT_MS && Object.keys(unlockedGroupPasswordsRef.current).length) clearUnlockedGroups();
       unlockActivityAtRef.current = Date.now();
     };
 
@@ -1879,7 +1908,7 @@ function App() {
       }
 
       try {
-        const fullName = await decryptText(activeStudentRecord.encryptedName, unlockedPassword);
+        const fullName = await decryptStudentNameForSession(activeStudentRecord, unlockedPassword, activeGroup.id);
         if (!cancelled) {
           setActiveStudentLiveLabel(fullName);
           setActiveStudentLiveLabelTitle("Aktiver Schülername");
@@ -2889,7 +2918,12 @@ function App() {
       return false;
     }
 
-    const isValidPassword = await verifyPassword(group.passwordVerifier, group.id, password);
+    let isValidPassword = await verifyPassword(group.passwordVerifier, group.id, password);
+    // Preserve exact password bytes, while keeping the historical trimmed-input convenience.
+    if (!isValidPassword && password !== password.trim()) {
+      isValidPassword = await verifyPassword(group.passwordVerifier, group.id, password.trim());
+      if (isValidPassword) password = password.trim();
+    }
     if (!isValidPassword) {
       if (!options?.silent) {
         pushNotice("danger", "Klassenpasswort falsch");
@@ -2897,11 +2931,30 @@ function App() {
       return false;
     }
 
+    const snapshot = studentDatabaseRef.current;
+    let hydratedDatabase: StudentDatabase;
+    let resolvedNames: string[];
+    try {
+      hydratedDatabase = await hydrateSensitiveAssessmentsForGroup(snapshot, groupId, password);
+      // Validate every name before allowing any view/export to access this session.
+      const decryptName = createDecryptionBatch(password);
+      resolvedNames = await Promise.all(group.students.map((student) => decryptName(student.encryptedName, studentNameContext(groupId, student.id))));
+      hydratedDatabase = await prepareUnlockedGroupCryptoUpgrade(hydratedDatabase, groupId, password);
+    } catch {
+      if (!options?.silent) pushNotice("danger", "Lerngruppe konnte nicht vollständig entsperrt werden", "Mindestens ein geschützter Datensatz ist beschädigt oder falsch zugeordnet. Die gespeicherten Daten bleiben erhalten.");
+      return false;
+    }
+    if (snapshot !== studentDatabaseRef.current || previousActiveGroupIdRef.current !== groupId) {
+      if (!options?.silent) pushNotice("warning", "Datenstand inzwischen geändert", "Bitte die Lerngruppe erneut entsperren.");
+      return false;
+    }
     unlockActivityAtRef.current = Date.now();
     clearSensitiveGlobalSearch();
     unlockedGroupPasswordsRef.current = { ...unlockedGroupPasswordsRef.current, [groupId]: password };
+    hydratedDatabase.groups.find((entry) => entry.id === groupId)!.students.forEach((student, index) => {
+      unlockedNameCacheRef.current.set(`${groupId}::${student.id}`, { cipher: student.encryptedName, name: resolvedNames[index] });
+    });
     setUnlockedGroupIds((current) => (current.includes(groupId) ? current : [...current, groupId]));
-    const hydratedDatabase = await hydrateSensitiveAssessmentsForGroup(studentDatabaseRef.current, groupId, password);
     setStudentDatabase(migrateLegacyStudentAbsences(hydratedDatabase, draftBundle.workspaces, groupId));
     return true;
   };
@@ -2939,7 +2992,7 @@ function App() {
     const group = getStudentGroup(studentDatabaseRef.current, groupId);
     if (!group?.passwordVerifier) return "";
 
-    const password = unlockedGroupPasswordsRef.current[groupId]?.trim() ?? "";
+    const password = unlockedGroupPasswordsRef.current[groupId] ?? "";
     if (!password) return "";
 
     const isValidPassword = await verifyPassword(group.passwordVerifier, group.id, password);
@@ -2977,8 +3030,8 @@ function App() {
     }
 
     unlockActivityAtRef.current = Date.now();
-    const encryptedName = await encryptText(fullName, password);
     const studentId = crypto.randomUUID();
+    const encryptedName = await encryptText(fullName, password, studentNameContext(groupId, studentId));
     setStudentDatabase((current) =>
       addStudentToGroup(current, groupId, {
         id: studentId,
@@ -3223,7 +3276,7 @@ function App() {
     const entries = await Promise.all(
       group.students.map(async (student) => {
         try {
-          const fullName = await decryptText(student.encryptedName, unlockedPassword);
+          const fullName = await decryptStudentNameForSession(student, unlockedPassword, group.id);
           return [student.id, fullName] as const;
         } catch {
           return null;
@@ -3255,9 +3308,11 @@ function App() {
         return false;
       }
 
+      const passwords = { ...unlockedGroupPasswordsRef.current };
+      const protectedDatabase = await serializeStudentDatabaseForStorage(studentDatabase, (id) => passwords[id] ?? null);
       const backup = await createEncryptedAppBackup({
         draftBundle,
-        studentDatabase,
+        studentDatabase: protectedDatabase,
         archiveEntries,
       }, passphrase.trim(), exportedAt);
       const saveResult = await saveTarget.save(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
@@ -3309,9 +3364,11 @@ function App() {
     const exportedAt = new Date().toISOString();
     try {
       const filename = buildAppBackupFilename(exportedAt);
+      const passwords = { ...unlockedGroupPasswordsRef.current };
+      const protectedDatabase = await serializeStudentDatabaseForStorage(studentDatabase, (id) => passwords[id] ?? null);
       const backup = await createEncryptedAppBackup({
         draftBundle,
-        studentDatabase,
+        studentDatabase: protectedDatabase,
         archiveEntries,
       }, passphrase.trim(), exportedAt);
       await saveEncryptedBackupToNextcloudFolder(filename, JSON.stringify(backup, null, 2));
@@ -3394,7 +3451,9 @@ function App() {
     }
 
     const workspaceIds = new Set(workspacesToArchive.map((workspace) => workspace.id));
-    const archivedStudentDatabase = createStudentDatabaseForWorkspaceArchive(studentDatabase, workspacesToArchive);
+    const passwords = { ...unlockedGroupPasswordsRef.current };
+    const protectedDatabase = await serializeStudentDatabaseForStorage(studentDatabase, (id) => passwords[id] ?? null);
+    const archivedStudentDatabase = createStudentDatabaseForWorkspaceArchive(protectedDatabase, workspacesToArchive);
     const archivedDraftBundle: DraftBundle = {
       activeWorkspaceId: workspacesToArchive[0]?.id ?? "",
       workspaces: workspacesToArchive,
@@ -3768,8 +3827,8 @@ function App() {
         group.students.length + 1,
         new Set(group.students.map((student) => student.alias)),
       );
-      const encryptedName = await encryptText(`${row.lastName}, ${row.firstName}`, password);
       const studentId = crypto.randomUUID();
+      const encryptedName = await encryptText(`${row.lastName}, ${row.firstName}`, password, studentNameContext(group.id, studentId));
 
       nextDatabase = addStudentToGroup(nextDatabase, group.id, {
         id: studentId,
@@ -3846,7 +3905,7 @@ function App() {
       }
       try {
         unlockActivityAtRef.current = Date.now();
-        fullName = await decryptText(activeStudentRecord.encryptedName, password);
+        fullName = await decryptStudentNameForSession(activeStudentRecord, password, activeGroup.id);
       } catch {
         popup.close();
         pushNotice("danger", "Klarname konnte nicht entschlüsselt werden");
@@ -3930,7 +3989,7 @@ function App() {
 
       if (activeGroup.passwordVerifier) {
         try {
-          fullName = await decryptText(student.encryptedName, resolvedPassword);
+          fullName = await decryptStudentNameForSession(student, resolvedPassword, activeGroup.id);
         } catch {
           popup.close();
           pushNotice("danger", "Klarname konnte nicht entschlüsselt werden", `Der Klarname für ${student.alias} konnte nicht entschlüsselt werden.`);
@@ -4008,7 +4067,7 @@ function App() {
         return;
       }
       try {
-        fullName = await decryptText(activeStudentRecord.encryptedName, unlockedPassword);
+        fullName = await decryptStudentNameForSession(activeStudentRecord, unlockedPassword, activeGroup.id);
       } catch {
         pushNotice("danger", "Klarname konnte nicht entschlüsselt werden");
         return;
@@ -4071,7 +4130,7 @@ function App() {
       let fullName: string | null = null;
       if (password) {
         try {
-          fullName = await decryptText(student.encryptedName, password);
+          fullName = await decryptStudentNameForSession(student, password, activeGroup.id);
         } catch {
           pushNotice("danger", "Klarname konnte nicht entschlüsselt werden", `Der Klarname für ${student.alias} konnte nicht entschlüsselt werden.`);
           return;
@@ -4168,7 +4227,7 @@ function App() {
       }
       const names = await Promise.all(activeGroup.students.map(async (student) => {
         try {
-          return [student.id, await decryptText(student.encryptedName, password)] as const;
+          return [student.id, await decryptStudentNameForSession(student, password, activeGroup.id)] as const;
         } catch {
           return null;
         }
@@ -4469,6 +4528,9 @@ function App() {
         />
 
         <AppNavigation
+          groups={studentDatabase.groups}
+          activeGroupId={activeGroupId}
+          onSelectGroup={(groupId) => { setActiveGroupId(groupId); setActiveStudentId(""); }}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
           onTabKeyDown={handleTabKeyDown}
@@ -5680,7 +5742,7 @@ function App() {
         onConfirm={async () => {
           if (headerUnlockLoading) return;
           if (!activeGroup) return;
-          const password = headerUnlockPasswordInput.trim();
+          const password = headerUnlockPasswordInput;
           if (!password) {
             setHeaderUnlockError("Bitte gib das Klassenpasswort ein.");
             return;

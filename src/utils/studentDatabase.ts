@@ -1,3 +1,4 @@
+import { hasSupportedCryptoMetadata } from "./crypto";
 import { EncryptedText, StudentAssessment, StudentDatabase, StudentGroup, StudentRecord } from "../types";
 import { isValidStudentDatabaseShape } from "../infrastructure/validation/persistedData";
 
@@ -16,11 +17,7 @@ export const createEmptyStudentDatabase = (): StudentDatabase => ({
   updatedAt: new Date().toISOString(),
 });
 
-export const isEncryptedText = (value: unknown): value is EncryptedText =>
-  isPlainObject(value) &&
-  typeof value.ciphertext === "string" &&
-  typeof value.iv === "string" &&
-  typeof value.salt === "string";
+export const isEncryptedText = (value: unknown): value is EncryptedText => hasSupportedCryptoMetadata(value);
 
 export const isStudentRecord = (value: unknown): value is StudentRecord =>
   isPlainObject(value) &&
