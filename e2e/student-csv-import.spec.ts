@@ -1,10 +1,11 @@
+import { openGroupManagement } from "./helpers/navigation";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/?demo=1&freshDemo=1");
   await page.getByRole("button", { name: "Nicht mehr anzeigen" }).click();
   await page.evaluate(() => window.history.replaceState({}, "", "/?demo=1"));
-  await page.getByRole("tab", { name: "Lerngruppen" }).click();
+  await openGroupManagement(page);
 });
 
 test("creates classes only after completing the selected CSV import and saves them", async ({ page }) => {
@@ -42,7 +43,7 @@ test("creates classes only after completing the selected CSV import and saves th
   await expect(group.locator("tbody tr").first()).toContainText("Zweig, Änne");
   await expect(page.locator(".local-save-status")).toHaveClass(/local-save-status-saved/);
   await page.reload();
-  await page.getByRole("tab", { name: "Lerngruppen" }).click();
+  await openGroupManagement(page);
   await expect(page.getByRole("button", { name: "CSV-Testfach · 8csv", exact: true })).toBeVisible();
   await expect(groupButton).toBeVisible();
   await expect(group).toContainText("2 Schülercodes in dieser Liste.");
@@ -208,7 +209,7 @@ test("duplicates a class for another subject with independent students and acces
   await expect(physics.locator("tbody tr").first()).toContainText("Beispiel, Alex");
   await expect(page.locator(".local-save-status")).toHaveClass(/local-save-status-saved/);
   await page.reload();
-  await page.getByRole("tab", { name: "Lerngruppen" }).click();
+  await openGroupManagement(page);
   await expect(source).toContainText("2 Schülercodes in dieser Liste.");
   await expect(maths).toContainText("2 Schülercodes in dieser Liste.");
   await expect(physics).toContainText("2 Schülercodes in dieser Liste.");

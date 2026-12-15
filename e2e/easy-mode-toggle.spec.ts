@@ -10,7 +10,7 @@ test("switches between Easy Mode and the full workflow without losing the normal
   await easyModeToggle.check();
 
   await expect(page.getByRole("tab", { name: "Klassenarbeit korrigieren" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Lerngruppen" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Lerngruppen-Auswahl öffnen" })).toBeHidden();
   await expect(page.getByRole("tab", { name: "Archiv" })).toBeHidden();
   await expect(page.getByRole("tab", { name: "Klassenarbeit erstellen", selected: true })).toBeVisible();
 
@@ -22,7 +22,7 @@ test("switches between Easy Mode and the full workflow without losing the normal
   await expect(page.getByText("Erreicht", { exact: true })).toHaveCount(0);
 
   await easyModeToggle.uncheck();
-  await expect(page.getByRole("tab", { name: "Lerngruppen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lerngruppen-Auswahl öffnen" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Archiv" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Backup" })).toBeVisible();
   await expect(page.locator(".editor-section-tabs").getByRole("tab", { name: "Korrigieren", exact: true })).toBeVisible();
@@ -32,10 +32,10 @@ test("honours the Easy- and Expert-Mode links from the landing page", async ({ p
   await page.goto("/?mode=easy");
   await expect(page.getByRole("tab", { name: "Klassenarbeit korrigieren" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Klassenarbeit erstellen", selected: true })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Lerngruppen" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Lerngruppen-Auswahl öffnen" })).toBeHidden();
 
   await page.goto("/?mode=expert");
-  await expect(page.getByRole("tab", { name: "Lerngruppen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lerngruppen-Auswahl öffnen" })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Backup" })).toBeVisible();
 });
 

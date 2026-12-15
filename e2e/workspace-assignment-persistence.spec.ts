@@ -1,3 +1,4 @@
+import { openGroupManagement } from "./helpers/navigation";
 import { expect, test } from "@playwright/test";
 
 test("persists a group assignment for an archived workspace copy after reload", async ({ page }) => {
@@ -14,7 +15,7 @@ test("persists a group assignment for an archived workspace copy after reload", 
   await page.getByRole("button", { name: "Vorlage im Archiv speichern" }).click();
   await expect(page.getByRole("heading", { name: "Erwartungshorizont-Archiv" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Lerngruppen" }).click();
+  await openGroupManagement(page);
   await page.getByRole("button", { name: "Keine Liste? Lerngruppe manuell anlegen", exact: true }).click();
   const manualGroupForm = page.getByRole("region", { name: "Keine Liste? Lerngruppe manuell anlegen" });
   await manualGroupForm.getByLabel("Fach").fill(subject);

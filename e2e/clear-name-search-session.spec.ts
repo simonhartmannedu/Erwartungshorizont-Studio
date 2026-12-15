@@ -1,3 +1,4 @@
+import { openGroupManagement } from "./helpers/navigation";
 import { expect, test } from "@playwright/test";
 
 test("searches clear names only during an unlocked class session", async ({ page }) => {
@@ -8,7 +9,7 @@ test("searches clear names only during an unlocked class session", async ({ page
 
   await page.goto("/?demo=1&freshDemo=1");
   await page.getByRole("button", { name: "Nicht mehr anzeigen" }).click();
-  await page.getByRole("tab", { name: "Lerngruppen" }).click();
+  await openGroupManagement(page);
   const manualGroupTrigger = page.getByRole("button", { name: "Keine Liste? Lerngruppe manuell anlegen", exact: true });
   await expect(manualGroupTrigger).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#manual-group-form")).toBeHidden();

@@ -195,7 +195,6 @@ import {
   ArchiveIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  LoadingIcon,
   PlusIcon,
   TrashIcon,
 } from "./components/icons";
@@ -1566,6 +1565,10 @@ function App() {
   };
 
   const focusTabButton = (tabId: TabId) => {
+    if (tabId === "groups") {
+      document.getElementById(getTabPanelId("groups"))?.focus();
+      return;
+    }
     tabButtonRefs.current[tabId]?.focus();
   };
 
@@ -1942,6 +1945,12 @@ function App() {
   useEffect(() => {
     const previousGroupId = previousActiveGroupIdRef.current;
     previousActiveGroupIdRef.current = activeGroupId;
+
+    if (previousGroupId !== activeGroupId) {
+      setHeaderUnlockDialogOpen(false);
+      setHeaderUnlockPasswordInput("");
+      setHeaderUnlockError("");
+    }
 
     if (storageReady && previousGroupId && previousGroupId !== activeGroupId) {
       lockGroupSession(previousGroupId, {
@@ -2986,6 +2995,47 @@ function App() {
     }
 
     openHeaderUnlockDialog();
+  };
+
+  const closeHeaderUnlockDialog = () => {
+    if (headerUnlockLoading) return;
+    setHeaderUnlockDialogOpen(false);
+    setHeaderUnlockPasswordInput("");
+    setHeaderUnlockError("");
+    setHeaderUnlockPurpose("general");
+  };
+
+  const submitHeaderUnlock = async () => {
+    if (headerUnlockLoading) return;
+    if (!activeGroup) return;
+    const password = headerUnlockPasswordInput;
+    if (!password) {
+      setHeaderUnlockError("Bitte gib das Klassenpasswort ein.");
+      return;
+    }
+
+    setHeaderUnlockLoading(true);
+    setHeaderUnlockError("");
+    try {
+      const unlocked = await handleUnlockGroup(activeGroup.id, password, { silent: true });
+      if (!unlocked) {
+        setHeaderUnlockError("Das Klassenpasswort ist falsch.");
+        return;
+      }
+
+      setHeaderUnlockDialogOpen(false);
+      setHeaderUnlockPasswordInput("");
+      setHeaderUnlockError("");
+      setHeaderUnlockPurpose("general");
+      pushNotice(
+        "success",
+        headerUnlockPurpose === "scores" ? "Punkteingabe entsperrt" : "Lerngruppe entschlüsselt",
+        "Bewertungen, Kommentare und Namen wurden lokal für diese Sitzung geladen.",
+      );
+      return true;
+    } finally {
+      setHeaderUnlockLoading(false);
+    }
   };
 
   const getUsableUnlockedGroupPassword = async (groupId: string) => {
@@ -4532,7 +4582,7 @@ function App() {
           activeGroupId={activeGroupId}
           onSelectGroup={(groupId) => { setActiveGroupId(groupId); setActiveStudentId(""); }}
           activeTab={activeTab}
-          onSelectTab={setActiveTab}
+          onSelectTab={activateTab}
           onTabKeyDown={handleTabKeyDown}
           localSaveState={localSaveState}
           tabButtonRefs={tabButtonRefs}
@@ -4543,6 +4593,15 @@ function App() {
           isSecurityActionAvailable={activeGroupIsProtected}
           isActiveGroupUnlocked={activeGroupIsProtected && !assessmentLocked}
           onToggleSecurity={handleHeaderLockToggle}
+          unlock={{
+            open: headerUnlockDialogOpen,
+            password: headerUnlockPasswordInput,
+            error: headerUnlockError,
+            loading: headerUnlockLoading,
+            onPasswordChange: (password) => { setHeaderUnlockPasswordInput(password); setHeaderUnlockError(""); },
+            onClose: closeHeaderUnlockDialog,
+            onSubmit: submitHeaderUnlock,
+          }}
           easyMode={easyMode}
         />
 
@@ -4793,8 +4852,8 @@ function App() {
             </div>
             <div
               id={getTabPanelId("groups")}
-              role="tabpanel"
-              aria-labelledby={getTabButtonId("groups")}
+              role="region"
+              aria-label="Lerngruppen"
               hidden={activeTab !== "groups"}
               tabIndex={0}
               className="space-y-6"
@@ -5724,83 +5783,6 @@ function App() {
               </div>
             </div>
           ))}
-        </div>
-      </ConfirmDialog>
-
-      <ConfirmDialog
-        open={headerUnlockDialogOpen}
-        title="Lerngruppe entsperren"
-        description="Das Passwort bleibt nur für diese lokale Sitzung verfügbar."
-        onCancel={() => {
-          if (headerUnlockLoading) return;
-          setHeaderUnlockDialogOpen(false);
-          setHeaderUnlockPasswordInput("");
-          setHeaderUnlockError("");
-          setHeaderUnlockLoading(false);
-          setHeaderUnlockPurpose("general");
-        }}
-        onConfirm={async () => {
-          if (headerUnlockLoading) return;
-          if (!activeGroup) return;
-          const password = headerUnlockPasswordInput;
-          if (!password) {
-            setHeaderUnlockError("Bitte gib das Klassenpasswort ein.");
-            return;
-          }
-
-          setHeaderUnlockLoading(true);
-          setHeaderUnlockError("");
-          try {
-            const unlocked = await handleUnlockGroup(activeGroup.id, password, { silent: true });
-            if (!unlocked) {
-              setHeaderUnlockError("Das Klassenpasswort ist falsch.");
-              return;
-            }
-
-            setHeaderUnlockDialogOpen(false);
-            setHeaderUnlockPasswordInput("");
-            setHeaderUnlockError("");
-            setHeaderUnlockPurpose("general");
-            pushNotice(
-              "success",
-              headerUnlockPurpose === "scores" ? "Punkteingabe entsperrt" : "Lerngruppe entschlüsselt",
-              "Bewertungen, Kommentare und Namen wurden lokal für diese Sitzung geladen.",
-            );
-          } finally {
-            setHeaderUnlockLoading(false);
-          }
-        }}
-        confirmLabel={headerUnlockLoading ? "Wird geladen..." : "Entsperren"}
-        cancelDisabled={headerUnlockLoading}
-        confirmDisabled={headerUnlockLoading}
-      >
-        <div className="space-y-3">
-          <Field as="div" label={`Passwort · ${activeGroup?.subject ?? "Klasse"} ${activeGroup?.className ?? ""}`} inputId="header-unlock-password">
-            <input
-              id="header-unlock-password"
-              className="field"
-              type="password"
-              value={headerUnlockPasswordInput}
-              disabled={headerUnlockLoading}
-              onChange={(event) => {
-                setHeaderUnlockPasswordInput(event.target.value);
-                if (headerUnlockError) {
-                  setHeaderUnlockError("");
-                }
-              }}
-            />
-          </Field>
-          {headerUnlockLoading ? (
-            <div className="mt-4 flex items-center gap-3 rounded-2xl border p-3 text-sm font-semibold" role="status" aria-live="polite">
-              <LoadingIcon className="h-5 w-5 animate-spin" />
-              <span>Bewertungsdaten werden entschlüsselt. Bitte Fenster nicht schließen.</span>
-            </div>
-          ) : null}
-          {headerUnlockError ? (
-            <p className="mt-3 text-sm font-medium" style={{ color: "var(--app-soft-text)" }}>
-              {headerUnlockError}
-            </p>
-          ) : null}
         </div>
       </ConfirmDialog>
 

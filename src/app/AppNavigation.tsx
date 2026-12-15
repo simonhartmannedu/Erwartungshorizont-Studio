@@ -1,18 +1,14 @@
 import { type KeyboardEvent, type MutableRefObject, useMemo, useState } from "react";
-import { ArchiveIcon, CheckIcon, GroupIcon, HomeIcon, LoadingIcon, LockIcon, PencilIcon, PlusIcon, SaveIcon, ScanIcon, SearchIcon, UnlockIcon, WizardIcon } from "../components/icons";
+import { ArchiveIcon, CheckIcon, GroupIcon, HomeIcon, LoadingIcon, PencilIcon, PlusIcon, SaveIcon, ScanIcon, SearchIcon, WizardIcon } from "../components/icons";
 import { createLocalSearchIndex, searchLocalIndex } from "../utils/localSearch";
+import { GroupNavigation, type NavigationUnlock } from "./GroupNavigation";
 import type { GlobalSearchResult } from "./AppHeader";
 
 export type AppTabId = "home" | "wizard" | "guidedBuilder" | "builder" | "groups" | "qrCorrection" | "archive" | "backup";
 
-/**
- * These are the durable destinations of the workspace. The first three items
- * follow the natural workflow: define the learning group, create classwork,
- * then edit the finished classwork.
- */
+/** Primary destinations; group management is reached through the group dropdown. */
 export const tabs: { id: AppTabId; label: string }[] = [
   { id: "home", label: "Übersicht" },
-  { id: "groups", label: "Lerngruppen" },
   { id: "guidedBuilder", label: "Klassenarbeit erstellen" },
   { id: "builder", label: "Klassenarbeit korrigieren" },
   { id: "qrCorrection", label: "QR-Korrektur" },
@@ -66,6 +62,7 @@ type AppNavigationProps = {
   isActiveGroupUnlocked: boolean;
   onToggleSecurity: () => void;
   easyMode: boolean;
+  unlock: NavigationUnlock;
   groups: { id: string; subject: string; className: string }[];
   activeGroupId: string;
   onSelectGroup: (groupId: string) => void;
@@ -170,20 +167,18 @@ export const AppNavigation = ({
   groups,
   activeGroupId,
   onSelectGroup,
+  unlock,
 }: AppNavigationProps) => {
   const navigationTab = getNavigationTabId(activeTab);
 
   return (
   <div className="mb-6 no-print">
-    {!easyMode ? <label className="mb-2 flex min-w-0 flex-wrap items-center gap-2 text-sm">
-      <span className="label">Lerngruppe</span>
-      <select className="field w-full min-w-0 sm:w-auto sm:max-w-sm" aria-label="Lerngruppe in der Navigation" value={activeGroupId}
-        onChange={(event) => onSelectGroup(event.target.value)} disabled={groups.length === 0}>
-        <option value="">Lerngruppe wählen</option>
-        {groups.map((group) => <option key={group.id} value={group.id}>{group.subject} · {group.className}</option>)}
-      </select>
-    </label> : null}
-    <div className="app-navigation-row flex min-w-0 flex-col gap-2 py-1 lg:flex-row lg:items-center lg:gap-3">
+    <nav aria-label="Hauptnavigation" className="app-navigation-row">
+      <GroupNavigation groups={groups} activeGroupId={activeGroupId} onSelectGroup={onSelectGroup}
+        securityActionLabel={securityActionLabel} isSecurityActionAvailable={isSecurityActionAvailable}
+        isActiveGroupUnlocked={isActiveGroupUnlocked} onToggleSecurity={onToggleSecurity}
+        easyMode={easyMode} unlock={unlock} isManagementActive={activeTab === "groups"}
+        onOpenManagement={() => onSelectTab("groups")} />
       <div role="tablist" aria-label="Hauptbereiche" className="app-navigation-tabs flex w-full min-w-0 gap-2 lg:w-auto">
         {getVisibleTabs(easyMode).map((tab) => (
           <button
@@ -195,7 +190,7 @@ export const AppNavigation = ({
             role="tab"
             aria-selected={navigationTab === tab.id}
             aria-controls={getTabPanelId(tab.id)}
-            tabIndex={navigationTab === tab.id ? 0 : -1}
+            tabIndex={navigationTab === tab.id || (navigationTab === "groups" && tab.id === "home") ? 0 : -1}
             type="button"
             onClick={() => onSelectTab(tab.id)}
             onKeyDown={(event) => onTabKeyDown(event, tab.id)}
@@ -206,19 +201,6 @@ export const AppNavigation = ({
           </button>
         ))}
       </div>
-      <button
-        type="button"
-        className={`button-secondary app-navigation-security-button shrink-0 ${
-          isSecurityActionAvailable ? (isActiveGroupUnlocked ? "is-unlocked" : "is-locked") : ""
-        }`}
-        onClick={onToggleSecurity}
-        disabled={!isSecurityActionAvailable}
-        aria-label={securityActionLabel}
-        aria-pressed={isSecurityActionAvailable ? isActiveGroupUnlocked : undefined}
-        title={securityActionLabel}
-      >
-        {isActiveGroupUnlocked ? <UnlockIcon /> : <LockIcon />}
-      </button>
       {!easyMode ? (
         <GlobalSearch
           key={sensitiveSearchSessionVersion}
@@ -241,7 +223,7 @@ export const AppNavigation = ({
               : "Lokales Speichern fehlgeschlagen"}
         </span>
       </div>
-    </div>
+    </nav>
   </div>
   );
 };

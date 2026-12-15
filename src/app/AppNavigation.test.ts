@@ -3,10 +3,9 @@ import { getNavigationTabId, getTabButtonId, getTabPanelId, getVisibleTabs, tabs
 
 describe("AppNavigation", () => {
   it("keeps stable IDs for every primary tab", () => {
-    expect(tabs.map((tab) => tab.id)).toEqual(["home", "groups", "guidedBuilder", "builder", "qrCorrection", "archive", "backup"]);
+    expect(tabs.map((tab) => tab.id)).toEqual(["home", "guidedBuilder", "builder", "qrCorrection", "archive", "backup"]);
     expect(tabs.map((tab) => tab.label)).toEqual([
       "Übersicht",
-      "Lerngruppen",
       "Klassenarbeit erstellen",
       "Klassenarbeit korrigieren",
       "QR-Korrektur",

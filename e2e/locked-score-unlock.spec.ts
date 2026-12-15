@@ -13,6 +13,8 @@ test("opens the unlock dialog when a locked score field is selected", async ({ p
   await page.getByRole("button", { name: "Aufklappen", exact: true }).first().click();
 
   await page.locator('button[aria-label="Punkteingabe gesperrt – Klasse entsperren"]:visible').first().click();
-  await expect(page.getByRole("heading", { name: "Lerngruppe entsperren" })).toBeVisible();
+  const unlock = page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("dialog");
+  await expect(unlock.getByRole("heading", { name: "Lerngruppe entsperren" })).toBeVisible();
+  await expect(unlock.locator("#header-unlock-password")).toBeFocused();
   await expect(page.getByText("Das Passwort bleibt nur für diese lokale Sitzung verfügbar.")).toBeVisible();
 });
