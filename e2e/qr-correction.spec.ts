@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { scannedQrPdf, textIdPdf } from "./helpers/qr-pdf";
 import JSZip from "jszip";
-import { BinaryBitmap, HybridBinarizer, QRCodeReader, RGBLuminanceSource } from "@zxing/library";
+import { BinaryBitmap, DecodeHintType, HybridBinarizer, QRCodeReader, RGBLuminanceSource } from "@zxing/library";
 import { expect, test, type Page } from "@playwright/test";
 
 const pdf = (name: string, content: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n${content}\n%%EOF`) });
@@ -121,7 +121,8 @@ test("führt ohne KI von den Etiketten direkt zur manuellen Korrektur", async ({
   await expect(popup.locator(".qr-label")).toHaveCount(count * 2);
   expect(await popup.locator("body").textContent()).not.toContain(label!);
   await expect(popup.locator("table")).toHaveCount(0);
-  const pixels = await popup.locator(".qr-label img").first().evaluate((image: HTMLImageElement) => {
+  const pixels = await popup.locator(".qr-label img").first().evaluate(async (image: HTMLImageElement) => {
+    await image.decode();
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
     const context = canvas.getContext("2d")!;
@@ -130,8 +131,11 @@ test("führt ohne KI von den Etiketten direkt zur manuellen Korrektur", async ({
     const gray = Array.from({ length: canvas.width * canvas.height }, (_, index) => (data[index * 4] + 2 * data[index * 4 + 1] + data[index * 4 + 2]) >> 2);
     return { width: canvas.width, height: canvas.height, gray };
   });
-  const decoded = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(new Uint8ClampedArray(pixels.gray), pixels.width, pixels.height)))).getText();
-  expect(decoded).toContain(code!);
+  const bitmap = new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(new Uint8ClampedArray(pixels.gray), pixels.width, pixels.height)));
+  // This is the original, unrotated QR image with a quiet zone. Avoid finder
+  // pattern heuristics, which can misidentify patterns in random work codes.
+  const decoded = new QRCodeReader().decode(bitmap, new Map([[DecodeHintType.PURE_BARCODE, true]])).getText();
+  expect(decoded).toBe(`EWH-KORREKTUR:1:demo-klassenarbeit-unit-5:${code}`);
   await popup.emulateMedia({ media: "print" });
   if (browserName === "chromium") await popup.pdf({ path: testInfo.outputPath("qr-labels.pdf"), format: "A4", preferCSSPageSize: true });
   await popup.close();
